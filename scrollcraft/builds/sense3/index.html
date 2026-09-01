@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sense³ · a sensory cube you arrange yourself</title>
+<meta name="description" content="Sense³ is a customisable sensory cube. Six sides, six mechanisms, arranged the way you actually regulate and focus.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314171A'/><rect x='9' y='9' width='14' height='14' rx='3' fill='none' stroke='%23E8A33D' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="scrollcraft.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<a class="skip" href="#surface">Skip to the cube</a>
+
+<span data-sc-progress></span>
+<div class="sc-grain" aria-hidden="true"></div>
+<div class="cursorlayer" aria-hidden="true"><span class="cursorlayer__ring"></span></div>
+
+<!-- ============================================================ app chrome
+     Live-surface grammar: the page has no marketing bar. The chrome is the
+     device's own. A face index on the left that actually navigates, and a
+     status strip along the bottom carrying live state plus the one action. -->
+
+<nav class="index" aria-label="Cube faces">
+  <p class="index__title" id="index-title">Faces</p>
+  <ul class="index__list">
+    <li><button type="button" class="index__item" data-goface="0"><span class="index__k">01</span><span class="index__n">Click</span></button></li>
+    <li><button type="button" class="index__item" data-goface="1"><span class="index__k">02</span><span class="index__n">Roll</span></button></li>
+    <li><button type="button" class="index__item" data-goface="2"><span class="index__k">03</span><span class="index__n">Press</span></button></li>
+    <li><button type="button" class="index__item" data-goface="3"><span class="index__k">04</span><span class="index__n">Texture</span></button></li>
+    <li><button type="button" class="index__item" data-goface="4"><span class="index__k">05</span><span class="index__n">Glide</span></button></li>
+    <li><button type="button" class="index__item" data-goface="5"><span class="index__k">06</span><span class="index__n">Switch</span></button></li>
+  </ul>
+</nav>
+
+<div class="status" role="region" aria-label="Device status">
+  <dl class="status__read">
+    <div class="status__cell"><dt>Device</dt><dd>Sense³</dd></div>
+    <div class="status__cell"><dt>Face</dt><dd data-read="face" aria-live="polite">Click</dd></div>
+    <div class="status__cell status__cell--wide"><dt>Intent</dt><dd data-read="intent">Not set</dd></div>
+    <div class="status__cell status__cell--wide"><dt>Build</dt><dd data-read="code" class="status__code">S3-CRPTGW-GR-00</dd></div>
+  </dl>
+  <a class="action action--chrome" href="#configure">Build Your Cube</a>
+</div>
+
+<main id="surface" tabindex="-1">
+
+  <!-- ======================================================== 1 · CONTACT
+       flow + bespoke pointer. The device, already in a state, doing nothing.
+       This is the authored silence in front of the peak: it is motionless
+       until the pointer arrives, which is the whole argument of the product.
+       Declared to the harness rather than left to look like dead scroll. -->
+  <section class="act act--contact" data-sc-act="flow" data-sc-drift="#14171A" id="contact">
+    <div class="contact__grid">
+
+      <div class="contact__plate" data-sc-in data-sc-stagger="60">
+        <p class="plate__mark"><span class="plate__wordmark">Sense³</span><span class="plate__model">Model One</span></p>
+        <h1 class="plate__claim">Six sides. Your senses. Your way.</h1>
+        <p class="plate__sub">A sensory cube with six different mechanisms on it, arranged the way you actually regulate and focus. Not a toy. Not a medical device. An object.</p>
+        <p class="plate__hint"><span class="dotgate" aria-hidden="true"></span><span class="for-pointer">Move the pointer across it. Drag to turn it. Arrow keys work too.</span><span class="for-touch">Drag it to turn it. Tap a face to work the mechanism on it.</span></p>
+      </div>
+
+      <div class="contact__stagearea">
+        <div class="cubewrap cubewrap--hero"
+             data-cube="hero"
+             data-sc-verify-state="hero-idle"
+             data-sc-verify-hold="true">
+          <div class="cube" data-cubebody>
+            <!-- Faces are written once here and cloned by the page for the
+                 second cube. data-art is the swap-in slot: point it at a real
+                 render and the CSS placeholder steps aside. See assets/README.md -->
+            <div class="face face--click"   data-face="0" data-art=""><div class="art" data-art-slot></div></div>
+            <div class="face face--roll"    data-face="1" data-art=""><div class="art" data-art-slot></div></div>
+            <div class="face face--press"   data-face="2" data-art=""><div class="art" data-art-slot></div></div>
+            <div class="face face--texture" data-face="3" data-art=""><div class="art" data-art-slot></div></div>
+            <div class="face face--glide"   data-face="4" data-art=""><div class="art" data-art-slot></div></div>
+            <div class="face face--switch"  data-face="5" data-art=""><div class="art" data-art-slot></div></div>
+          </div>
+          <div class="cube__shadow" aria-hidden="true"></div>
+        </div>
+        <p class="stagearea__caption">Prototype build. The cube is drawn in CSS, not photographed.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ====================================================== 2 · VOCABULARY
+       pin, span 4.2, the peak. The cube turns face by face and each face
+       answers the pointer under its own physical law. All six mechanisms are
+       bespoke page JS driven off the act's own progress; the engine is
+       untouched. Every face is also operable from the keyboard. -->
+  <section class="act act--faces" data-sc-act="pin" data-sc-span="4.2" id="faces" aria-labelledby="faces-h">
+    <div data-sc-stage class="faces__stage">
+      <h2 class="visually-hidden" id="faces-h">Six faces, six mechanisms</h2>
+
+      <div class="faces__cube">
+        <div class="cubewrap cubewrap--scroll" data-cube="scroll" data-sc-verify-state="f0">
+          <div class="cube" data-cubebody></div>
+          <div class="cube__shadow" aria-hidden="true"></div>
+        </div>
+        <p class="faces__touch" data-touchhint>Settled. Try it.</p>
+      </div>
+
+      <div class="inspector">
+        <article class="insp" data-sc-cue="0 0.17 0 0.16">
+          <p class="insp__k">Face 01</p>
+          <h3 class="insp__n">Click</h3>
+          <p class="insp__d">A ring of detents. Turn it and it stops, precisely, eight times a revolution.</p>
+          <p class="insp__law">Law: detented rotation</p>
+        </article>
+        <article class="insp" data-sc-cue="0.137 0.337 0.10 0.16">
+          <p class="insp__k">Face 02</p>
+          <h3 class="insp__n">Roll</h3>
+          <p class="insp__d">A knurled wheel that keeps going after you let go, then slows down like it has weight.</p>
+          <p class="insp__law">Law: free-spinning inertia</p>
+        </article>
+        <article class="insp" data-sc-cue="0.303 0.503 0.10 0.16">
+          <p class="insp__k">Face 03</p>
+          <h3 class="insp__n">Press</h3>
+          <p class="insp__d">A dome that gives under load and pushes back. Slow to bottom out, quick to return.</p>
+          <p class="insp__law">Law: damped compression</p>
+        </article>
+        <article class="insp" data-sc-cue="0.470 0.670 0.10 0.16">
+          <p class="insp__k">Face 04</p>
+          <h3 class="insp__n">Texture</h3>
+          <p class="insp__d">A field of ridges. Nothing clicks, nothing springs. Your fingertip does all the work.</p>
+          <p class="insp__law">Law: passive texture</p>
+        </article>
+        <article class="insp" data-sc-cue="0.637 0.837 0.10 0.16">
+          <p class="insp__k">Face 05</p>
+          <h3 class="insp__n">Glide</h3>
+          <p class="insp__d">A track with resistance in it, and five places along the way it wants to rest.</p>
+          <p class="insp__law">Law: resisted travel</p>
+        </article>
+        <article class="insp" data-sc-cue="0.803 1 0.10 0.06">
+          <p class="insp__k">Face 06</p>
+          <h3 class="insp__n">Switch</h3>
+          <p class="insp__d">One decisive throw between two states. It commits, and so do you.</p>
+          <p class="insp__law">Law: bistable throw</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 3 · ATTUNEMENT
+       flow + reveal + a real control. Four intents, plainly named. Choosing
+       one re-weights which mechanisms the cube leads with, and the choice is
+       carried through the status strip into the configurator. Descriptive of
+       what the visitor is reaching for, never of what the product treats. -->
+  <section class="act act--intent" data-sc-act="flow" id="intent" aria-labelledby="intent-h">
+    <div class="wrap">
+      <div class="intent__head" data-sc-in data-sc-stagger="60">
+        <h2 class="h2" id="intent-h">People reach for different things</h2>
+        <p class="body">Nobody wants the same input all day. Pick what you are after and the cube is arranged around it. You can change it later, and you can ignore this entirely.</p>
+      </div>
+
+      <div class="intent__body">
+        <fieldset class="intents">
+          <legend class="visually-hidden">Choose an intent</legend>
+          <label class="intent__opt">
+            <input type="radio" name="intent" value="focus">
+            <span class="intent__box">
+              <span class="intent__n">Focus</span>
+              <span class="intent__d">For holding a thread. Small repeatable input that does not ask for attention.</span>
+            </span>
+          </label>
+          <label class="intent__opt">
+            <input type="radio" name="intent" value="calm">
+            <span class="intent__box">
+              <span class="intent__n">Calm</span>
+              <span class="intent__d">For settling. Slow surfaces, nothing that clicks back at you.</span>
+            </span>
+          </label>
+          <label class="intent__opt">
+            <input type="radio" name="intent" value="stimulate">
+            <span class="intent__box">
+              <span class="intent__n">Stimulate</span>
+              <span class="intent__d">For when quiet is the problem. Fast, loud under the finger, plenty to do.</span>
+            </span>
+          </label>
+          <label class="intent__opt">
+            <input type="radio" name="intent" value="reset">
+            <span class="intent__box">
+              <span class="intent__n">Reset</span>
+              <span class="intent__d">For a hard stop between two things. One decisive action, then put it down.</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="weights" data-sc-reveal="left" data-sc-reveal-at="0.12 0.5">
+          <!-- The consequence of the choice has to be visible where the choice
+               is made. Without this the section only asserts that the cube is
+               arranged around you; with it, you watch it happen. -->
+          <div class="weights__cube">
+            <div class="cubewrap cubewrap--intent" data-cube="intent" role="img"
+                 aria-label="Preview of the cube leading with the mechanism this intent weights highest."></div>
+            <p class="weights__lead" data-leadface aria-live="polite">Leads with Click</p>
+          </div>
+          <p class="weights__t">Emphasis</p>
+          <ul class="weights__list" data-weights aria-live="polite">
+            <li class="wrow" data-w="0"><span class="wrow__n">Click</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+            <li class="wrow" data-w="1"><span class="wrow__n">Roll</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+            <li class="wrow" data-w="2"><span class="wrow__n">Press</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+            <li class="wrow" data-w="3"><span class="wrow__n">Texture</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+            <li class="wrow" data-w="4"><span class="wrow__n">Glide</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+            <li class="wrow" data-w="5"><span class="wrow__n">Switch</span><span class="wrow__bar"><i></i></span><span class="wrow__v">.</span></li>
+          </ul>
+          <p class="weights__note" data-weightnote>No intent selected. The cube ships in its standard arrangement.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= 4 · SUBSTANCE
+       pin, span 2.2. The frame stops and the specification panel fills in a
+       line at a time, in the product's own voice. Calm and factual. No
+       counters anywhere on this page: Sense³ is pre-launch, so it has no
+       verified figures, so every value here is a word. -->
+  <section class="act act--why" data-sc-act="pin" data-sc-span="2.2" data-sc-drift="#191D21" id="why" aria-labelledby="why-h">
+    <div data-sc-stage class="why__stage">
+      <!-- The label and the heading are the act's GROUND: never cued, so the
+           stage is never blank on the way in or on the way out. The two
+           paragraphs are cued and close well before p = 1, because only the
+           last act on a page may hold a cue. The specification rows are driven
+           straight off --sc-p in CSS instead, which is how they can still be
+           on screen through the exit slide without parking a cue. -->
+      <div class="why__panel">
+        <div class="why__col">
+          <p class="why__k">Design note</p>
+          <h2 class="h2" id="why-h">Why it looks like this</h2>
+          <p class="body" data-sc-cue="0 1 0 0.02">Sensory tools are usually designed as if nobody would mind being seen with one. Bright plastic, a toy silhouette, a name that explains your diagnosis to the room.</p>
+          <p class="body" data-sc-cue="0.13 1 0.09 0.02">Sense³ is built the other way round. It reads as a well made object first and does its actual job second, so using it at a desk, in a lecture, or in a meeting costs you nothing.</p>
+        </div>
+
+        <dl class="spec">
+          <div class="spec__row" style="--t:0.06"><dt>Shell</dt><dd>Anodised aluminium, bead blasted</dd></div>
+          <div class="spec__row" style="--t:0.13"><dt>Edges</dt><dd>Softly radiused, hand finished</dd></div>
+          <div class="spec__row" style="--t:0.20"><dt>Mechanisms</dt><dd>Serviceable, replaceable one at a time</dd></div>
+          <div class="spec__row" style="--t:0.27"><dt>Mass</dt><dd>Palm weighted, not pocket light</dd></div>
+          <div class="spec__row" style="--t:0.34"><dt>Sound</dt><dd>Audible under the finger, quiet across a room</dd></div>
+          <div class="spec__row" style="--t:0.41"><dt>Carry</dt><dd>Pocket sized, no sharp corners, no loose parts</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== 5 · PARTS
+       pan, span 3.0. The six mechanisms travel sideways as a parts bin. The
+       act heading rides in as the rail's first item, both because it stops
+       competing with the fixed chrome and because the rail needs the width to
+       have real overflow to travel. Each tile assigns for real. -->
+  <section class="act act--parts" data-sc-act="pan" data-sc-span="3" id="parts" aria-labelledby="parts-h">
+    <div data-sc-stage class="parts__stage">
+      <div class="rail" data-sc-pan="0.04" data-rail>
+        <div class="rail__lead">
+          <h2 class="h2" id="parts-h">The parts bin</h2>
+          <p class="body">Six mechanisms, and six slots to put them in. Nothing says you need one of each. Two texture faces is a legitimate cube.</p>
+          <p class="rail__note">Assigning fills the next slot in order, then wraps.</p>
+        </div>
+        <!-- tiles injected by the page from one source of truth so the rail,
+             the inspector and the configurator cannot drift apart -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================== 6 · COMMITMENT
+       pin, span 1.3. The close is an actual input, which is what a page that
+       spent its whole length being a device owes the visitor at the end: the
+       cube they configured, the code it derives, a field to name it, and the
+       one action. Cues hold so the last screen still has something on it. -->
+  <section class="act act--close" data-sc-act="pin" data-sc-span="1.3" id="configure" aria-labelledby="close-h">
+    <div data-sc-stage class="close__stage">
+      <div class="close__inner">
+
+        <div class="close__cube">
+          <div class="cubewrap cubewrap--close" data-cube="close" role="img"
+               aria-label="Preview of the cube as currently configured. The slots below are the control.">
+            <div class="cube" data-cubebody></div>
+            <div class="cube__shadow" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Greet AND hold, which only the last act on a page may do: the close
+             is fully formed as the stage slides in, and it is still there when
+             the page stops. A closing cue that ramps in leaves the final act's
+             entry as an empty stage and its ending as a fade to nothing. -->
+        <div class="close__form" data-sc-cue="0 1 0 0" data-sc-rise="0">
+          <h2 class="h2" id="close-h">Six sides. Yours to arrange.</h2>
+
+          <div class="slots">
+            <p class="slots__t" id="slots-t">Slots</p>
+            <ul class="slots__list" aria-labelledby="slots-t" data-slots></ul>
+          </div>
+
+          <fieldset class="finish">
+            <legend class="finish__t">Finish</legend>
+            <label class="finish__opt"><input type="radio" name="finish" value="graphite" checked><span>Graphite</span></label>
+            <label class="finish__opt"><input type="radio" name="finish" value="bone"><span>Bone</span></label>
+            <label class="finish__opt"><input type="radio" name="finish" value="moss"><span>Moss</span></label>
+          </fieldset>
+
+          <form class="build" data-buildform>
+            <label class="build__label" for="cubename">Name this cube</label>
+            <div class="build__row">
+              <input class="build__input" id="cubename" name="cubename" type="text" autocomplete="off"
+                     placeholder="Desk one" maxlength="24">
+              <button class="action action--primary" type="submit">Build Your Cube</button>
+            </div>
+            <p class="build__code">Build code <span data-read="code2">S3-CRPTGW-GR-00</span></p>
+            <p class="build__said" data-buildsaid role="status"></p>
+          </form>
+        </div>
+
+      </div>
+
+      <footer class="foot">
+        <p class="foot__mark">Sense³</p>
+        <p class="foot__note">Prototype build. Visuals are drawn in CSS, and no figures are quoted because there are none to quote yet. Sense³ is not a medical device and makes no clinical claims.</p>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script src="scrollcraft.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

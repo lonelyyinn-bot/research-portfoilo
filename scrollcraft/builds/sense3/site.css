@@ -1,0 +1,798 @@
+/* ===========================================================================
+   Sense³ · page styles
+   ---------------------------------------------------------------------------
+   Grammar: live surface. The page is the device, so the chrome is the device's
+   chrome and the close is a real input. Nothing here restyles a [data-sc-*]
+   selector or .sc-stage; the engine is the mechanism and it is untouched.
+
+   Governing principle, taken from the brief: still when ignored, responsive
+   when touched. Nothing on this page animates on its own.
+   ========================================================================= */
+
+:root {
+  /* Cool graphite instrument ground with a single warm amber. Deliberately not
+     the cream-and-brass artisan palette, and deliberately not clinical white:
+     the brand exists because sensory tools do not have to look medical. */
+  --sc-canvas:     #14171A;
+  --sc-surface:    #1D2126;
+  --sc-ink:        #ECEAE4;
+  --sc-ink-soft:   #96A0A6;
+  --sc-accent:     #E8A33D;
+  --sc-accent-ink: #16120B;
+
+  /* Two families. Archivo carries voice and prose, Geist Mono carries the
+     instrument labels and the data, which is what a mono is for. */
+  --sc-font-display: "Archivo", system-ui, sans-serif;
+  --sc-font-text:    "Archivo", system-ui, sans-serif;
+  --sc-font-mono:    "Geist Mono", ui-monospace, monospace;
+
+  /* One radius scale, held across the page. Machined, not pill-shaped. */
+  --sc-r-sm: 3px; --sc-r-md: 7px; --sc-r-lg: 13px; --sc-r-pill: 999px;
+
+  --sc-shadow-color: 205 30% 3%;
+
+  --edge:      color-mix(in oklab, var(--sc-ink) 9%,  transparent);
+  --edge-hi:   color-mix(in oklab, var(--sc-ink) 16%, transparent);
+  --sunk:      color-mix(in oklab, #000 55%, transparent);
+  --chrome-h:  clamp(3.25rem, 3rem + 1vw, 3.75rem);
+  --index-h:   0rem;          /* the face index is a column on desktop ... */
+  --chrome-total: calc(var(--chrome-h) + var(--index-h));
+  --rail-w:    7.5rem;
+
+  --met-1: #2C323A;   /* anodised light */
+  --met-2: #1F242A;   /* anodised mid   */
+  --met-3: #161A1E;   /* anodised dark  */
+}
+
+/* Finishes. One hue family per finish; the accent never changes. */
+[data-finish="bone"] {
+  --met-1: #D9D4C8; --met-2: #C2BCAE; --met-3: #A9A296;
+  --face-ink: #24211B;
+}
+[data-finish="moss"] {
+  --met-1: #2F3A31; --met-2: #232C25; --met-3: #19201B;
+}
+
+/* --------------------------------------------------------------- basics -- */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip {
+  position: fixed; top: var(--sc-3); left: var(--sc-3); z-index: 999;
+  transform: translateY(-160%);
+  background: var(--sc-accent); color: var(--sc-accent-ink);
+  padding: var(--sc-2) var(--sc-4); border-radius: var(--sc-r-md);
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  text-decoration: none;
+  transition: transform var(--sc-d-fast) var(--sc-ease-out);
+}
+.skip:focus, .skip:focus-visible { transform: none; }
+
+.wrap { width: 100%; max-width: 74rem; margin-inline: auto; padding-inline: var(--sc-gutter); }
+
+.h2 {
+  font-family: var(--sc-font-display);
+  font-size: var(--sc-t-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: var(--sc-track-snug);
+  text-wrap: balance;
+  margin: 0;
+}
+.body {
+  max-width: 54ch; margin: 0;
+  color: var(--sc-ink-soft);
+  line-height: var(--sc-leading-body);
+  text-wrap: pretty;
+}
+.k {
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-ink-soft); margin: 0;
+}
+
+/* Left-hand page inset for the fixed face index, bottom inset for the status
+   strip. Both are chrome, so the content owes them room rather than sliding
+   under them. */
+main { padding-bottom: var(--chrome-total); }
+/* The face index is fixed, so content owes it room. It is given per container
+   rather than as padding on <main>, because the engine measures a pan rail's
+   travel against innerWidth: narrowing the stage would leave the last tile
+   short of flush by exactly the width of the rail. */
+@media (min-width: 61.25rem) {
+  /* The offset goes on the act or the stage, never on the inner measure: a
+     max-width container that also carries the rail's width has that width
+     taken out of its own text column. The pan stage is the exception and gets
+     nothing, because it has to stay exactly innerWidth wide; its rail carries
+     the offset instead, as part of the track. */
+  .act--contact, .act--intent, .faces__stage, .why__stage, .close__stage { padding-left: var(--rail-w); }
+  .rail { padding-left: calc(var(--sc-gutter) + var(--rail-w)); }
+}
+
+/* ================================================================ cursor ==
+   A ring around the native pointer, never a replacement for it: the OS cursor
+   stays visible so nothing about targeting gets worse. The ring changes state
+   per sensory surface, which is the point, and it is off entirely on touch and
+   under reduced motion. */
+.cursorlayer { position: fixed; inset: 0; z-index: 900; pointer-events: none; display: none; }
+.cursorlayer__ring {
+  position: absolute; top: 0; left: 0;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 1px solid color-mix(in oklab, var(--sc-ink) 46%, transparent);
+  border-radius: var(--sc-r-pill);
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+  transition: opacity 220ms var(--sc-ease-out),
+              border-color 180ms var(--sc-ease-out),
+              background-color 180ms var(--sc-ease-out);
+}
+.cursorlayer.is-live .cursorlayer__ring { opacity: 1; }
+.cursorlayer.is-armed .cursorlayer__ring {
+  border-color: color-mix(in oklab, var(--sc-accent) 78%, transparent);
+  background: color-mix(in oklab, var(--sc-accent) 8%, transparent);
+}
+.cursorlayer.is-snap .cursorlayer__ring { border-color: var(--sc-accent); }
+@media (hover: hover) and (pointer: fine) { .cursorlayer { display: block; } }
+@media (prefers-reduced-motion: reduce)  { .cursorlayer { display: none !important; } }
+
+/* ================================================================ chrome ==
+   No wordmark-and-CTA marketing bar. The navigation is the device's own face
+   index, and it really navigates. */
+.index {
+  position: fixed; left: 0; top: 0; bottom: var(--chrome-total);
+  width: var(--rail-w); z-index: var(--sc-z-chrome);
+  display: none; flex-direction: column; justify-content: center; gap: var(--sc-2);
+  padding: var(--sc-5) var(--sc-3);
+  border-right: 1px solid var(--edge);
+  background: color-mix(in oklab, var(--sc-canvas) 82%, transparent);
+  backdrop-filter: blur(9px);
+}
+@media (min-width: 61.25rem) { .index { display: flex; } }
+.index__title {
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-ink-soft); margin: 0 0 var(--sc-3) var(--sc-2);
+}
+.index__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.index__item {
+  display: flex; align-items: baseline; gap: var(--sc-2);
+  width: 100%; padding: var(--sc-2); border: 0; border-radius: var(--sc-r-sm);
+  background: transparent; color: var(--sc-ink-soft); cursor: pointer;
+  text-align: left;
+  transition: color var(--sc-d-fast) var(--sc-ease-out),
+              background-color var(--sc-d-fast) var(--sc-ease-out);
+}
+.index__k { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); opacity: 0.7; }
+.index__n { font-size: var(--sc-t-sm); letter-spacing: var(--sc-track-snug); }
+@media (hover: hover) and (pointer: fine) {
+  .index__item:hover { color: var(--sc-ink); background: color-mix(in oklab, var(--sc-ink) 6%, transparent); }
+}
+.index__item:active { transform: translateY(1px); }
+.index__item[aria-current="true"] { color: var(--sc-ink); background: color-mix(in oklab, var(--sc-ink) 9%, transparent); }
+.index__item[aria-current="true"] .index__k { color: var(--sc-accent); opacity: 1; }
+
+/* The status strip: live state, and the one action, at the same weight the
+   real product's chrome would carry them. */
+.status {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--sc-z-chrome);
+  height: var(--chrome-h);
+  display: flex; align-items: center; gap: var(--sc-4);
+  padding-inline: clamp(0.75rem, 2.5vw, 1.5rem);
+  border-top: 1px solid var(--edge);
+  background: color-mix(in oklab, var(--sc-canvas) 88%, transparent);
+  backdrop-filter: blur(9px);
+}
+.status__read {
+  display: flex; align-items: center; gap: clamp(0.75rem, 2.4vw, 2rem);
+  margin: 0; min-width: 0; flex: 1 1 auto; overflow: hidden;
+}
+.status__cell { display: grid; gap: 1px; min-width: 0; }
+.status__cell--wide { display: none; }
+@media (min-width: 45rem) { .status__cell--wide { display: grid; } }
+.status__read dt {
+  font-family: var(--sc-font-mono); font-size: 0.66rem;
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-ink-soft);
+}
+.status__read dd {
+  margin: 0; font-size: var(--sc-t-sm); line-height: 1.2;
+  letter-spacing: var(--sc-track-snug);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.status__code { font-family: var(--sc-font-mono); color: var(--sc-accent); }
+
+.status.is-at-target .action { display: none; }
+.action {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 2.5rem; padding: 0 var(--sc-5);
+  border: 1px solid var(--edge-hi); border-radius: var(--sc-r-md);
+  background: transparent; color: var(--sc-ink);
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--sc-d-fast) var(--sc-ease-out),
+              border-color var(--sc-d-fast) var(--sc-ease-out),
+              color var(--sc-d-fast) var(--sc-ease-out),
+              transform 110ms var(--sc-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .action:hover { border-color: var(--sc-accent); color: var(--sc-accent); }
+}
+.action:active { transform: translateY(1px); }
+.action--primary {
+  background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-accent-ink);
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action--primary:hover {
+    background: color-mix(in oklab, var(--sc-accent) 88%, #fff);
+    border-color: color-mix(in oklab, var(--sc-accent) 88%, #fff);
+    color: var(--sc-accent-ink);
+  }
+}
+
+/* ================================================================== cube ==
+   A CSS object, not a photograph, and it says so on the page. Every face
+   carries an art slot so a real render drops in without touching layout.
+   See assets/README.md. */
+.cubewrap {
+  position: relative;
+  width: var(--cube); height: var(--cube);
+  perspective: 1500px;
+  perspective-origin: 50% 44%;
+}
+/* Two nested rotation layers, and the nesting is load-bearing. The outer one
+   is the CAMERA: a fixed presentation tilt applied in the viewer's frame. The
+   inner one is the OBJECT: the waypoint rotation that brings a face square to
+   the viewer. Folding the tilt into the waypoint angles instead works for the
+   four side faces and silently shears the top and bottom ones into a diamond,
+   because rotateX and rotateY do not commute and the face's own rotation sits
+   between them. */
+.cube {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+}
+.cube__core {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, -16deg)) rotateY(var(--ry, -26deg));
+  will-change: transform;
+}
+.face {
+  position: absolute; inset: 0;
+  border-radius: var(--sc-r-lg);
+  overflow: hidden;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(120% 100% at calc(var(--px, 0.5) * 100%) calc(var(--py, 0.3) * 100%),
+      color-mix(in oklab, var(--met-1) 78%, #fff 10%) 0%,
+      transparent 62%),
+    repeating-linear-gradient(112deg,
+      color-mix(in oklab, var(--met-1) 50%, transparent) 0 1px,
+      transparent 1px 3px),
+    linear-gradient(158deg, var(--met-1) 0%, var(--met-2) 46%, var(--met-3) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, #fff 13%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, #000 40%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, #000 26%, transparent);
+  color: var(--face-ink, var(--sc-ink));
+}
+.face[data-art=""] .art { display: none; }
+.face .art { position: absolute; inset: 0; background-size: cover; background-position: 50% 50%; }
+
+.face--click   { transform: translateZ(calc(var(--cube) / 2)); }
+.face--roll    { transform: rotateY(90deg)  translateZ(calc(var(--cube) / 2)); }
+.face--press   { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
+.face--texture { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
+.face--glide   { transform: rotateX(90deg)  translateZ(calc(var(--cube) / 2)); }
+.face--switch  { transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2)); }
+
+.cube__shadow {
+  position: absolute; left: 50%; bottom: calc(var(--cube) * -0.22);
+  width: calc(var(--cube) * 1.05); height: calc(var(--cube) * 0.3);
+  translate: -50% 0;
+  background: radial-gradient(50% 50% at 50% 50%,
+    color-mix(in oklab, #000 62%, transparent) 0%, transparent 72%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+/* Mechanisms. Inert by default; the page hands one face pointer events at a
+   time, and only while that face is square to the viewer. */
+.face { pointer-events: none; }
+.face.is-live { pointer-events: auto; }
+.mech { position: absolute; inset: 0; display: grid; place-items: center; }
+/* Each mechanism is a real <button>: operable by keyboard, announced by name,
+   and never a div pretending. That means resetting the UA chrome once here. */
+.dial, .wheel, .dome, .ridges, .track__handle, .rocker__knob {
+  -webkit-appearance: none; appearance: none;
+  border: 0; padding: 0; margin: 0; font: inherit; color: inherit;
+  background-color: transparent;
+}
+.dial:focus-visible, .wheel:focus-visible, .dome:focus-visible,
+.ridges:focus-visible, .track__handle:focus-visible, .rocker__knob:focus-visible {
+  outline: 2px solid var(--sc-accent); outline-offset: 4px;
+}
+.mech__plate {
+  position: absolute; left: var(--sc-3); bottom: var(--sc-3);
+  font-family: var(--sc-font-mono); font-size: 0.6rem;
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: color-mix(in oklab, var(--face-ink, var(--sc-ink)) 52%, transparent);
+}
+.face.is-live .mech { cursor: grab; }
+.face.is-live .mech:active { cursor: grabbing; }
+
+/* click: a detented ring */
+.dial {
+  position: relative;
+  width: 62%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(60% 60% at 50% 34%, color-mix(in oklab, #fff 9%, transparent), transparent 70%),
+    conic-gradient(from 0deg, var(--met-3), var(--met-1) 25%, var(--met-3) 50%, var(--met-1) 75%, var(--met-3));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, #000 40%, transparent),
+              0 2px 5px color-mix(in oklab, #000 40%, transparent);
+  transform: rotate(var(--a, 0deg));
+}
+.dial__ind {
+  position: absolute; left: 50%; top: 7%;
+  width: 3px; height: 26%; margin-left: -1.5px; border-radius: 2px;
+  background: var(--sc-accent);
+}
+.dial__hub {
+  position: absolute; inset: 26%; border-radius: 50%;
+  background: linear-gradient(160deg, var(--met-1), var(--met-3));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 12%, transparent);
+}
+/* The detent ring is the housing, so it does NOT turn with the dial. Each
+   tick is a full-size box rotated about the face centre, which keeps the
+   maths out of the markup. */
+.detents { position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; pointer-events: none; }
+.detents i { position: absolute; inset: 0; }
+.detents i::before {
+  content: ""; position: absolute; left: 50%; top: -6%;
+  width: 2px; height: 7%; margin-left: -1px; border-radius: 1px;
+  background: color-mix(in oklab, var(--face-ink, var(--sc-ink)) 34%, transparent);
+}
+.detents i.is-at::before { background: var(--sc-accent); }
+
+/* roll: a knurled wheel */
+.wheel {
+  position: relative; width: 74%; height: 34%;
+  border-radius: var(--sc-r-md); overflow: hidden;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, #000 42%, transparent) 0%, transparent 22%,
+                    transparent 74%, color-mix(in oklab, #000 52%, transparent) 100%),
+    repeating-linear-gradient(90deg,
+      color-mix(in oklab, var(--met-1) 92%, #fff 12%) 0 2px,
+      var(--met-3) 2px 7px);
+  background-position: 0 0, var(--roll, 0px) 0;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, #000 45%, transparent),
+              0 2px 6px color-mix(in oklab, #000 40%, transparent);
+}
+.wheel__gloss {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 30%,
+    color-mix(in oklab, #fff 10%, transparent) 46%, transparent 60%);
+}
+
+/* press: a damped dome */
+.dome {
+  width: 54%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(72% 72% at 42% 32%, color-mix(in oklab, #fff 16%, transparent), transparent 66%),
+    radial-gradient(100% 100% at 50% 50%, var(--met-1), var(--met-3));
+  box-shadow: inset 0 -2px 6px color-mix(in oklab, #000 55%, transparent),
+              0 4px 10px color-mix(in oklab, #000 45%, transparent);
+  transform: scale(var(--press-s, 1));
+}
+.dome__ring {
+  position: absolute; width: 66%; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--face-ink, var(--sc-ink)) 16%, transparent);
+}
+
+/* texture: a field of ridges */
+.ridges { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6%; width: 70%; }
+.ridges i {
+  display: block; aspect-ratio: 1; border-radius: 2px;
+  background: linear-gradient(160deg, var(--met-1), var(--met-3));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 10%, transparent);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* glide: a resisted track */
+.track {
+  position: relative; width: 74%; height: 16%;
+  border-radius: var(--sc-r-pill);
+  background: linear-gradient(180deg, color-mix(in oklab, #000 52%, transparent), color-mix(in oklab, #000 22%, transparent));
+  box-shadow: inset 0 1px 2px color-mix(in oklab, #000 60%, transparent);
+}
+.track__notches { position: absolute; inset: 0; display: flex; justify-content: space-between; padding-inline: 8%; align-items: center; }
+.track__notches i { width: 1px; height: 44%; background: color-mix(in oklab, var(--face-ink, var(--sc-ink)) 22%, transparent); }
+.track__handle {
+  position: absolute; top: 50%; left: 8%;
+  width: 22%; height: 210%; border-radius: var(--sc-r-md);
+  translate: calc(var(--glide, 0) * 1px) -50%;
+  background: linear-gradient(165deg, var(--met-1), var(--met-3));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 14%, transparent),
+              0 2px 6px color-mix(in oklab, #000 48%, transparent);
+}
+
+/* switch: a bistable throw */
+.rocker {
+  position: relative; width: 46%; height: 26%;
+  border-radius: var(--sc-r-md);
+  background: linear-gradient(180deg, color-mix(in oklab, #000 46%, transparent), color-mix(in oklab, #000 18%, transparent));
+  box-shadow: inset 0 1px 3px color-mix(in oklab, #000 62%, transparent);
+}
+.rocker__knob {
+  position: absolute; top: 8%; bottom: 8%; left: 6%; width: 44%;
+  border-radius: var(--sc-r-sm);
+  translate: calc(var(--throw, 0) * 100%) 0;
+  background: linear-gradient(165deg, var(--met-1), var(--met-3));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 15%, transparent),
+              0 2px 5px color-mix(in oklab, #000 50%, transparent);
+}
+.rocker__led {
+  position: absolute; right: -18%; top: 50%; translate: 0 -50%;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: color-mix(in oklab, var(--face-ink, var(--sc-ink)) 18%, transparent);
+}
+.rocker.is-on .rocker__led { background: var(--sc-accent); }
+
+/* ============================================================ 1 · contact */
+.act--contact { min-height: 100svh; display: grid; align-items: center; padding-block: calc(var(--sc-section) * 0.7); }
+.contact__grid {
+  width: 100%; max-width: 74rem; margin-inline: auto;
+  padding-inline: var(--sc-gutter);
+  display: grid; gap: clamp(2.5rem, 6vw, 5rem);
+  align-items: center;
+}
+@media (min-width: 61.25rem) { .contact__grid { grid-template-columns: 1fr 1fr; } }
+
+.plate__mark { display: flex; align-items: baseline; gap: var(--sc-3); margin: 0 0 var(--sc-6); }
+.plate__wordmark {
+  font-family: var(--sc-font-display); font-weight: 600;
+  font-size: var(--sc-t-lg); letter-spacing: -0.01em;
+}
+.plate__model {
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-ink-soft);
+  padding: 2px var(--sc-2); border: 1px solid var(--edge); border-radius: var(--sc-r-sm);
+}
+.plate__claim {
+  font-family: var(--sc-font-display); font-weight: 500;
+  font-size: var(--sc-t-2xl); line-height: 1.04;
+  letter-spacing: var(--sc-track-tight);
+  text-wrap: balance; margin: 0 0 var(--sc-5);
+}
+.plate__sub { max-width: 44ch; color: var(--sc-ink-soft); margin: 0 0 var(--sc-6); text-wrap: pretty; }
+.plate__hint {
+  display: flex; align-items: flex-start; gap: var(--sc-3); margin: 0;
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-ink-soft);
+}
+.plate__hint .for-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .plate__hint .for-pointer { display: none; }
+  .plate__hint .for-touch { display: inline; }
+}
+.dotgate { width: 6px; height: 6px; margin-top: 0.5em; border-radius: 50%; background: var(--sc-accent); flex: 0 0 auto; }
+
+.contact__stagearea { --cube: clamp(13rem, 27vw, 20rem); display: grid; justify-items: center; gap: calc(var(--sc-6) + var(--cube, 16rem) * 0.24); }
+.cubewrap--hero { --cube: clamp(13rem, 27vw, 20rem); }
+.stagearea__caption {
+  margin: 0; text-align: center;
+  font-family: var(--sc-font-mono); font-size: 0.66rem;
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: color-mix(in oklab, var(--sc-ink-soft) 76%, transparent);
+}
+
+/* ========================================================== 2 · the faces */
+.faces__stage {
+  display: grid; align-content: center; gap: clamp(1.5rem, 4vw, 3rem);
+  padding: calc(var(--chrome-total) + var(--sc-5)) var(--sc-gutter) calc(var(--chrome-total) + var(--sc-5));
+}
+@media (min-width: 61.25rem) {
+  .faces__stage {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 32rem);
+    justify-content: center;
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: center;
+    padding-inline: clamp(2rem, 5vw, 4rem);
+  }
+}
+.faces__cube { position: relative; display: grid; justify-items: center; gap: var(--sc-5); }
+.cubewrap--scroll { --cube: clamp(11rem, 26vw, 21rem); }
+.faces__touch {
+  margin: 0; min-height: 1.2em;
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: var(--sc-accent);
+  opacity: 0; transition: opacity 260ms var(--sc-ease-out);
+}
+.faces__touch.is-on { opacity: 1; }
+
+.inspector { position: relative; min-height: clamp(13rem, 26vh, 17rem); }
+.insp {
+  position: absolute; inset: 0;
+  display: grid; align-content: center; gap: var(--sc-3);
+  max-width: 34rem;
+}
+.insp__k {
+  margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-accent);
+}
+.insp__n {
+  margin: 0; font-family: var(--sc-font-display); font-weight: 600;
+  font-size: var(--sc-t-2xl); line-height: 1.02; letter-spacing: var(--sc-track-tight);
+}
+.insp__d { margin: 0; color: var(--sc-ink-soft); max-width: 32ch; font-size: var(--sc-t-lg); line-height: 1.42; text-wrap: pretty; }
+.insp__law {
+  margin: var(--sc-2) 0 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft);
+}
+
+/* ========================================================= 3 · attunement */
+/* A pinned act after a flow one slides a centred stage up into an empty
+   top half, so the flow act above it does not also need a full section of
+   trailing air. */
+.act--intent { padding-block: calc(var(--sc-section) * 0.55) calc(var(--sc-section) * 0.45); }
+.intent__head { margin-bottom: var(--sc-8); }
+.intent__head .h2 { margin-bottom: var(--sc-4); }
+.intent__body { display: grid; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+@media (min-width: 55rem) { .intent__body { grid-template-columns: 1.4fr 1fr; } }
+
+.intents { border: 0; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--edge); }
+.intent__opt { display: block; position: relative; border-bottom: 1px solid var(--edge); }
+.intent__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.intent__box {
+  position: relative;
+  display: grid; gap: var(--sc-1) var(--sc-5); align-items: baseline;
+  padding: var(--sc-5) var(--sc-4) var(--sc-5) var(--sc-6);
+  cursor: pointer;
+  transition: background-color var(--sc-d-fast) var(--sc-ease-out),
+              color var(--sc-d-fast) var(--sc-ease-out);
+}
+@media (min-width: 40rem) { .intent__box { grid-template-columns: 8rem 1fr; } }
+/* The marker is the selection, not a filled box: an instrument reports state
+   with a lamp, not by repainting the panel. */
+.intent__box::before {
+  content: ""; position: absolute; left: var(--sc-3); top: 50%;
+  width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+  border: 1px solid var(--edge-hi);
+  transition: background-color var(--sc-d-fast) var(--sc-ease-out),
+              border-color var(--sc-d-fast) var(--sc-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .intent__opt:hover .intent__box { background: color-mix(in oklab, var(--sc-ink) 4%, transparent); }
+  .intent__opt:hover .intent__box::before { border-color: var(--sc-accent); }
+}
+.intent__opt input:focus-visible + .intent__box { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
+.intent__opt input:checked + .intent__box { background: color-mix(in oklab, var(--sc-accent) 7%, transparent); }
+.intent__opt input:checked + .intent__box::before { background: var(--sc-accent); border-color: var(--sc-accent); }
+.intent__n { font-family: var(--sc-font-display); font-weight: 600; font-size: var(--sc-t-lg); letter-spacing: var(--sc-track-snug); }
+.intent__d { color: var(--sc-ink-soft); font-size: var(--sc-t-sm); line-height: 1.5; max-width: 46ch; }
+.intent__opt input:checked + .intent__box .intent__n { color: var(--sc-accent); }
+
+.weights {
+  padding: var(--sc-5) 0 0 var(--sc-5);
+  border-left: 1px solid var(--edge);
+}
+@media (max-width: 54.99rem) { .weights { padding: var(--sc-6) 0 0; border-left: 0; border-top: 1px solid var(--edge); } }
+.weights__cube {
+  --cube: clamp(5.5rem, 8.5vw, 7.5rem);
+  display: grid; justify-items: center; gap: calc(var(--sc-3) + var(--cube) * 0.18);
+  margin-bottom: var(--sc-5);
+}
+.cubewrap--intent { --cube: clamp(5.5rem, 8.5vw, 7.5rem); }
+.weights__lead {
+  margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-accent);
+}
+/* A settle, not a spin: one axis, no bounce, and only ever in answer to a
+   click the visitor just made. */
+@keyframes sc-settle { from { transform: rotateX(var(--tx, 0deg)) rotateY(calc(var(--ty, 0deg) - 62deg)); } }
+.cubewrap--intent .cube.is-settling { animation: sc-settle 460ms var(--sc-ease-out); }
+@media (prefers-reduced-motion: reduce) { .cubewrap--intent .cube.is-settling { animation: none; } }
+
+.weights__t {
+  margin: 0 0 var(--sc-4); font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft);
+}
+.weights__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-3); }
+.wrow { display: grid; grid-template-columns: 4.5rem 1fr 2.9rem; align-items: center; gap: var(--sc-3); }
+.wrow__n { font-size: var(--sc-t-sm); letter-spacing: var(--sc-track-snug); }
+.wrow__bar { display: block; height: 3px; border-radius: 2px; background: color-mix(in oklab, var(--sc-ink) 10%, transparent); overflow: hidden; }
+.wrow__bar i {
+  display: block; height: 100%; width: calc(var(--v, 0) * 100%);
+  background: var(--sc-accent);
+  transform-origin: 0 50%;
+  transition: width 320ms var(--sc-ease-out);
+}
+.wrow__v { font-family: var(--sc-font-mono); font-size: 0.66rem; color: var(--sc-ink-soft); text-align: right; }
+.weights__note { margin: var(--sc-5) 0 0; font-size: var(--sc-t-sm); color: var(--sc-ink-soft); line-height: 1.5; }
+
+/* ========================================================== 4 · substance */
+.why__stage { display: grid; align-content: center; padding: calc(var(--chrome-total) + var(--sc-6)) var(--sc-gutter); }
+.why__panel {
+  width: 100%; max-width: 74rem; margin-inline: auto;
+  display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: start;
+}
+@media (min-width: 55rem) { .why__panel { grid-template-columns: 1fr 1fr; } }
+.why__col { display: grid; gap: var(--sc-4); align-content: start; }
+.why__k { margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-accent); }
+.why__col .h2 { margin-bottom: var(--sc-2); }
+
+.spec { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--edge); }
+.spec__row {
+  display: grid; grid-template-columns: 7rem 1fr; gap: var(--sc-4);
+  padding-block: var(--sc-4);
+  border-bottom: 1px solid var(--edge);
+}
+/* The panel is the act's ground: labels and rules are there from the first
+   frame, so the right half of the stage is never an empty column while the
+   stage slides in. Only the readings fill in, which is what a panel that is
+   coming up actually looks like. */
+.spec__row dd {
+  opacity: clamp(0, calc((var(--sc-p, 1) - var(--t, 0)) * 22), 1);
+  translate: 0 calc(clamp(0, calc((var(--sc-p, 1) - var(--t, 0)) * 22), 1) * 5px - 5px);
+}
+.spec dt { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); padding-top: 0.2em; }
+.spec dd { margin: 0; font-size: var(--sc-t-sm); line-height: 1.5; letter-spacing: var(--sc-track-snug); }
+
+/* ============================================================== 5 · parts */
+.parts__stage { display: grid; align-content: center; }
+.rail { align-items: stretch; gap: var(--sc-5); padding-inline: var(--sc-gutter); }
+.rail__lead {
+  flex: 0 0 auto; width: min(26rem, 78vw);
+  display: grid; align-content: center; gap: var(--sc-4);
+  padding-right: var(--sc-5);
+}
+.rail__note { margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+.tile {
+  flex: 0 0 auto; width: min(20rem, 76vw);
+  display: grid; grid-template-rows: auto auto 1fr auto auto; gap: var(--sc-3);
+  padding: var(--sc-5);
+  border: 1px solid var(--edge); border-radius: var(--sc-r-md);
+  background: linear-gradient(168deg,
+    color-mix(in oklab, var(--sc-surface) 92%, transparent),
+    color-mix(in oklab, var(--sc-canvas) 88%, transparent));
+  box-shadow: var(--sc-edge), var(--sc-e1);
+}
+.tile__k { margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-accent); }
+.tile__n { margin: 0; font-family: var(--sc-font-display); font-weight: 600; font-size: var(--sc-t-xl); line-height: 1.05; letter-spacing: var(--sc-track-snug); }
+.tile__spec { margin: 0; display: grid; gap: var(--sc-2); }
+.tile__spec div { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--sc-3); align-items: baseline; }
+.tile__spec dt { font-family: var(--sc-font-mono); font-size: 0.66rem; letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+.tile__spec dd { margin: 0; font-size: var(--sc-t-sm); line-height: 1.4; }
+.tile__in {
+  margin: 0; font-family: var(--sc-font-mono); font-size: 0.66rem;
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  color: color-mix(in oklab, var(--sc-ink-soft) 70%, transparent);
+}
+.tile__in.is-fitted { color: var(--sc-accent); }
+.tile__assign { justify-self: start; }
+
+/* ============================================================== 6 · close */
+.close__stage {
+  display: grid; grid-template-rows: 1fr auto;
+  padding-top: var(--sc-5);
+  padding-bottom: calc(var(--chrome-total) + var(--sc-3));
+}
+.close__inner {
+  width: 100%; max-width: 74rem; margin-inline: auto;
+  padding-inline: var(--sc-gutter);
+  display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; align-content: center;
+}
+@media (min-width: 61.25rem) { .close__inner { grid-template-columns: 0.8fr 1.2fr; } }
+.close__cube { display: grid; justify-items: center; }
+.cubewrap--close { --cube: clamp(8rem, 15vw, 12rem); }
+.close__form { display: grid; gap: var(--sc-5); }
+.close__form .h2 { font-size: var(--sc-t-2xl); letter-spacing: var(--sc-track-tight); }
+
+.slots__t, .finish__t {
+  margin: 0 0 var(--sc-3); padding: 0;
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft);
+}
+.slots__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sc-2); }
+@media (min-width: 30rem) { .slots__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.slots__list li { display: grid; }
+.slot { justify-content: start; }
+.slot {
+  display: inline-flex; align-items: center; gap: var(--sc-2);
+  min-height: 2.25rem; padding: 0 var(--sc-3);
+  border: 1px solid var(--edge); border-radius: var(--sc-r-sm);
+  background: color-mix(in oklab, var(--sc-surface) 70%, transparent);
+  color: var(--sc-ink); cursor: pointer;
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  transition: border-color var(--sc-d-fast) var(--sc-ease-out), color var(--sc-d-fast) var(--sc-ease-out);
+}
+.slot b { font-weight: 400; color: var(--sc-ink-soft); }
+@media (hover: hover) and (pointer: fine) { .slot:hover { border-color: var(--edge-hi); } }
+.slot:active { transform: translateY(1px); }
+.slot[aria-current="true"] { border-color: var(--sc-accent); color: var(--sc-accent); }
+.slot[aria-current="true"] b { color: var(--sc-accent); }
+
+.finish { border: 0; margin: 0; padding: 0; }
+.finish__opt { display: inline-block; position: relative; margin-right: var(--sc-2); }
+.finish__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.finish__opt span {
+  display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--sc-4);
+  border: 1px solid var(--edge); border-radius: var(--sc-r-sm);
+  font-family: var(--sc-font-mono); font-size: var(--sc-t-xs);
+  letter-spacing: var(--sc-track-wide); text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color var(--sc-d-fast) var(--sc-ease-out), color var(--sc-d-fast) var(--sc-ease-out);
+}
+@media (hover: hover) and (pointer: fine) { .finish__opt:hover span { border-color: var(--edge-hi); } }
+.finish__opt input:focus-visible + span { outline: 2px solid var(--sc-accent); outline-offset: 3px; }
+.finish__opt input:checked + span { border-color: var(--sc-accent); color: var(--sc-accent); }
+
+.build { display: grid; gap: var(--sc-3); }
+.build__label { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+.build__row { display: flex; flex-wrap: wrap; gap: var(--sc-3); }
+.build__input {
+  flex: 1 1 12rem; min-height: 2.75rem; padding: 0 var(--sc-4);
+  border: 1px solid var(--edge-hi); border-radius: var(--sc-r-md);
+  background: color-mix(in oklab, #000 26%, transparent);
+  color: var(--sc-ink); font-size: var(--sc-t-sm);
+}
+.build__input::placeholder { color: color-mix(in oklab, var(--sc-ink-soft) 72%, transparent); }
+.build__input:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+.build__code { margin: 0; font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: var(--sc-track-wide); text-transform: uppercase; color: var(--sc-ink-soft); }
+.build__code span { color: var(--sc-accent); }
+.build__said { margin: 0; min-height: 1.3em; font-size: var(--sc-t-sm); color: var(--sc-accent); }
+
+.foot {
+  width: 100%; max-width: 74rem; margin-inline: auto;
+  padding: var(--sc-5) var(--sc-gutter) 0;
+  display: grid; gap: var(--sc-2);
+  border-top: 1px solid var(--edge);
+}
+.foot__mark { margin: 0; font-family: var(--sc-font-display); font-weight: 600; font-size: var(--sc-t-sm); }
+.foot__note { margin: 0; max-width: 62ch; font-size: var(--sc-t-xs); line-height: 1.6; color: var(--sc-ink-soft); }
+
+/* ============================================================ small print */
+@media (max-width: 61.24rem) {
+  :root { --index-h: 2.85rem; }   /* 45.6px: a real tap target */
+  .index {
+    display: flex; flex-direction: row; align-items: stretch; gap: 2px;
+    left: 0; right: 0; top: auto; bottom: var(--chrome-h);
+    width: auto; height: var(--index-h);
+    padding: 0 var(--sc-2);
+    border-right: 0; border-top: 1px solid var(--edge);
+  }
+  .index__title { display: none; }
+  .index__list { display: flex; gap: 2px; flex: 1 1 auto; }
+  .index__list li { flex: 1 1 0; display: grid; }
+  .index__item { justify-content: center; align-items: center; padding: 0; border-radius: 0; }
+  .index__n { display: none; }
+  .index__item[aria-current="true"] .index__n { display: inline; }
+  .plate__claim { font-size: var(--sc-t-xl); }
+  .insp__n { font-size: var(--sc-t-xl); }
+  .close__form .h2 { font-size: var(--sc-t-xl); }
+  .faces__stage { align-content: center; gap: var(--sc-6); }
+  .cubewrap--scroll { --cube: clamp(9rem, 42vw, 14rem); }
+  .cubewrap--hero  { --cube: clamp(10rem, 52vw, 16rem); }
+  .insp { position: static; inset: auto; }
+  .inspector { display: grid; min-height: clamp(11rem, 30vh, 15rem); }
+  .inspector .insp { grid-area: 1 / 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Fewer and gentler, not zero. The cube still turns with scroll because the
+     turn is the content, but it stops answering the pointer, the ring is gone,
+     and nothing springs, coasts or overshoots. */
+  .wrow__bar i { transition: none; }
+  .spec__row dd { translate: none; }
+  .cube { transition: none; }
+  .parts__stage .rail { padding-block: var(--sc-5); }
+}

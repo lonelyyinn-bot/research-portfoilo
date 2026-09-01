@@ -1,0 +1,12 @@
+{
+  "name": "sense3-site",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sense3 scroll-driven landing page, built with the scrollcraft skill.",
+  "scripts": {
+    "serve": "node ../../../scroll-craft-main/plugins/nateherk-design/skills/scrollcraft/scripts/serve.mjs --root . --port 4500"
+  },
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}

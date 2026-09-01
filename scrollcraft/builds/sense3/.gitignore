@@ -1,0 +1,9 @@
+# Installed only to run the verification harness.
+node_modules/
+package-lock.json
+
+# The per-position screenshots are large and regenerable:
+#   node <skill>/scripts/shoot.mjs --url http://localhost:4500 --out lab/shots
+# The contact sheets are kept, because they are the evidence.
+lab/*/[0-9][0-9].png
+lab/*/report.json
