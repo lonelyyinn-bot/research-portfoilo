@@ -39,6 +39,11 @@
   --chrome-total: calc(var(--chrome-h) + var(--index-h));
   --rail-w:    7.5rem;
 
+  /* The page commits to one visual world on purpose: a dark instrument panel.
+     Declaring the scheme means the browser's own surfaces, scrollbars, form
+     controls and caret, render to match instead of arriving light. */
+  color-scheme: dark;
+
   --met-1: #2C323A;   /* anodised light */
   --met-2: #1F242A;   /* anodised mid   */
   --met-3: #161A1E;   /* anodised dark  */
