@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sense³ · Build your own sensory cube</title>
+<meta name="description" content="Sense³ is a customisable sensory cube with six interchangeable faces. Built for focus, stress relief and everyday sensory regulation. Build yours from 14 colours.">
+<meta name="theme-color" content="#FDFBF7">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23FF5B41'/><rect x='9' y='9' width='14' height='14' rx='4' fill='none' stroke='%23fff' stroke-width='2.5'/></svg>">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!--
+  ============================================================================
+  DRAFT BUILD · PLACEHOLDER COMMERCIAL CONTENT
+  ----------------------------------------------------------------------------
+  Every number, price, material and quote on this page is placeholder content
+  standing in until the real Sense³ facts land. They are all in two places and
+  nowhere else, so swapping them is a find-and-replace, not a rewrite:
+
+    1. app.js  -> the PRODUCT config block at the top (prices, colours, faces,
+                  specs, stats). The configurator and the offer card both read
+                  from it, so changing a value there updates every place it
+                  appears on the page.
+    2. This file -> anything wrapped in <span data-ph="...">. Grep for data-ph
+                  to find all of them at once.
+
+  Product imagery is CSS, drawn from the same colour tokens as the rest of the
+  page. Every one sits in a swappable slot: see assets/README.md.
+  ============================================================================
+-->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="cursor" aria-hidden="true"><span class="cursor__ring"></span></div>
+
+<!-- promo bar ------------------------------------------------------------ -->
+<div class="promo">
+  <p class="promo__text">
+    Free shipping on orders over <span data-ph="free-shipping-threshold">$35</span>
+    <span class="promo__dot" aria-hidden="true">·</span>
+    <span data-ph="giving-model">One cube donated for every cube sold</span>
+  </p>
+</div>
+
+<!-- header --------------------------------------------------------------- -->
+<header class="head" id="top">
+  <div class="head__inner wrap">
+    <a class="brand" href="#top" aria-label="Sense³ home">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="6.5" stroke="currentColor" stroke-width="2.6"/><circle cx="14" cy="14" r="3.4" fill="currentColor"/></svg>
+      </span>
+      <span class="brand__name">Sense<sup>3</sup></span>
+    </a>
+
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#the-cube">The Cube</a>
+      <a href="#sides">Six Sides</a>
+      <a href="#customize">Customize</a>
+      <a href="#why">Why Sense³</a>
+      <a href="#about">About</a>
+    </nav>
+
+    <div class="head__actions">
+      <a class="btn btn--primary btn--sm" href="#customize" data-magnet>Build Your Cube</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 1 · HERO ========================================================== -->
+  <section class="hero">
+    <div class="hero__wash" aria-hidden="true"></div>
+    <div class="wrap hero__grid">
+
+      <div class="hero__copy" data-reveal>
+        <p class="eyebrow">The customisable sensory cube</p>
+        <h1 class="h1">Six sides.<br>Your senses.<br><em>Your way.</em></h1>
+        <p class="lede">
+          One pocket-sized cube with six interchangeable faces, so the click,
+          roll, press and glide you actually reach for are the ones in your hand.
+          Built for focus, stress relief and everyday sensory regulation.
+        </p>
+        <div class="hero__cta">
+          <a class="btn btn--primary btn--lg" href="#customize" data-magnet>Build Your Cube</a>
+          <a class="btn btn--ghost btn--lg" href="#sides">Explore the six sides</a>
+        </div>
+        <dl class="stats">
+          <div><dt>From</dt><dd><span data-ph="price-from">$24</span></dd></div>
+          <div><dt>Colours</dt><dd><span data-ph="colour-count">14</span></dd></div>
+          <div><dt>Swappable faces</dt><dd>6</dd></div>
+          <div><dt>Donated</dt><dd><span data-ph="donated">500+</span></dd></div>
+        </dl>
+      </div>
+
+      <div class="hero__product" data-reveal>
+        <!-- Swap for a real photo: see assets/README.md -->
+        <div class="shot shot--hero" data-tilt="7">
+          <div class="cube cube--lg" data-cube="hero"></div>
+        </div>
+        <div class="hero__chips" aria-hidden="true">
+          <span class="chip" style="--c:var(--f1);--ci:var(--f1-ink)">Click</span>
+          <span class="chip" style="--c:var(--f3);--ci:var(--f3-ink)">Press</span>
+          <span class="chip" style="--c:var(--f5);--ci:var(--f5-ink)">Glide</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 2 · TRUST STRIP =================================================== -->
+  <section class="strip" aria-label="At a glance">
+    <div class="wrap strip__grid" data-reveal data-stagger>
+      <div class="strip__item"><span class="strip__k">6</span><span class="strip__v">sensory experiences in one cube</span></div>
+      <div class="strip__item"><span class="strip__k"><span data-ph="colour-count-2">14</span></span><span class="strip__v">colours to build with</span></div>
+      <div class="strip__item"><span class="strip__k">Pocket</span><span class="strip__v">sized for school, desk and bag</span></div>
+      <div class="strip__item"><span class="strip__k">Swappable</span><span class="strip__v">faces you can change any time</span></div>
+    </div>
+  </section>
+
+  <!-- 3 · WHY ========================================================== -->
+  <section class="sec" id="why">
+    <div class="wrap">
+      <header class="sec__head" data-reveal>
+        <p class="eyebrow">Why Sense³</p>
+        <h2 class="h2">Small tool. Real difference.</h2>
+        <p class="sec__lede">Four reasons people keep one within reach.</p>
+      </header>
+
+      <div class="cards" data-reveal data-stagger>
+        <article class="card" style="--c:var(--f1);--ci:var(--f1-ink)">
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <h3 class="card__t">Focus</h3>
+          <p class="card__d">Keep restless hands busy so your attention can stay on the lecture, the meeting or the page in front of you.</p>
+        </article>
+        <article class="card" style="--c:var(--f3);--ci:var(--f3-ink)">
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 13c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M4 13v3a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Z"/><path d="M20 13v3a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Z"/></svg>
+          </span>
+          <h3 class="card__t">Reset</h3>
+          <p class="card__d">Something physical to do with your hands when a moment gets loud, tight or overwhelming.</p>
+        </article>
+        <article class="card" style="--c:var(--f5);--ci:var(--f5-ink)">
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3 4 7v10l8 4 8-4V7Z"/><path d="M12 12 4 7m8 5 8-5m-8 5v9"/></svg>
+          </span>
+          <h3 class="card__t">Personal</h3>
+          <p class="card__d">Pick the six faces and the colours yourself. No two cubes need to be the same, and yours can change later.</p>
+        </article>
+        <article class="card" style="--c:var(--f4);--ci:var(--f4-ink)">
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s-7-4.4-7-9.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7 3.5C19 16.6 12 21 12 21Z"/></svg>
+          </span>
+          <h3 class="card__t">Designed to belong</h3>
+          <p class="card__d">A sensory tool that does not look clinical or childish, so using it at a desk or in class costs you nothing.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · MEET THE CUBE ================================================= -->
+  <section class="sec sec--tint" id="the-cube">
+    <div class="wrap meet">
+      <div class="meet__visual" data-reveal>
+        <div class="shot shot--meet" data-tilt="5">
+          <div class="cube cube--md" data-cube="meet"></div>
+          <button class="hot hot--a" type="button" data-hot="Interchangeable faces" data-hot-body="Each face pops out and clips back in. Change one, or change all six.">1</button>
+          <button class="hot hot--b" type="button" data-hot="Rounded shell" data-hot-body="Softly radiused edges, sized to sit in a closed hand without digging in.">2</button>
+          <button class="hot hot--c" type="button" data-hot="Quiet mechanisms" data-hot-body="Audible under your own finger, not across a quiet room.">3</button>
+        </div>
+      </div>
+      <div class="meet__copy" data-reveal>
+        <p class="eyebrow">Meet the cube</p>
+        <h2 class="h2">One cube. Six sides. Built around you.</h2>
+        <p class="body">
+          Sense³ is a single, pocket-sized shell with six sockets in it. Every socket takes
+          an interchangeable face, and every face gives you a different thing to do with
+          your hands: a dial that clicks, a wheel that spins, a dome that presses, a
+          textured pad, a slider that glides and a switch that flips.
+        </p>
+        <p class="body">
+          Pick the six that suit you. Swap them later when what you need changes.
+        </p>
+        <ul class="ticks">
+          <li>Six interchangeable face attachments</li>
+          <li><span data-ph="material">Durable PETG</span> shell, built for daily carry</li>
+          <li>Fits a pocket, a pencil case or a palm</li>
+        </ul>
+        <a class="btn btn--primary" href="#customize" data-magnet>Build Your Cube</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · THE SIX SIDES ================================================ -->
+  <section class="sec" id="sides">
+    <div class="wrap">
+      <header class="sec__head sec__head--wide" data-reveal>
+        <p class="eyebrow">The six sides</p>
+        <h2 class="h2">Six different ways to keep your hands busy.</h2>
+        <p class="sec__lede">Every face does one thing well. Choose the ones that work for you.</p>
+      </header>
+      <div class="sides" data-reveal data-stagger>
+        <!-- injected from the single FACES source of truth in app.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · CUSTOMIZE ==================================================== -->
+  <section class="sec sec--tint" id="customize">
+    <div class="wrap">
+      <header class="sec__head" data-reveal>
+        <p class="eyebrow">Build your cube</p>
+        <h2 class="h2">Colour outside the lines.</h2>
+        <p class="sec__lede">Pick a shell colour, then choose what goes on each of the six sides. Change your mind as often as you like.</p>
+      </header>
+
+      <div class="build" data-reveal>
+        <div class="build__preview">
+          <div class="shot shot--build" data-tilt="6">
+            <div class="cube cube--md" data-cube="build"></div>
+          </div>
+          <p class="build__caption" data-build-summary aria-live="polite"></p>
+        </div>
+
+        <div class="build__panel">
+          <fieldset class="field">
+            <legend class="field__t">1 · Shell colour</legend>
+            <div class="swatches" data-swatches role="radiogroup" aria-label="Shell colour"></div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field__t">2 · Your six faces</legend>
+            <p class="field__hint">Tap a slot, then pick a face. Doubles are welcome: two texture pads is a perfectly good cube.</p>
+            <div class="slots" data-slots></div>
+            <p class="picker__t" data-picker-label>Choose a face for <b>Side 01</b></p>
+            <div class="picker" data-picker aria-label="Choose a face"></div>
+          </fieldset>
+
+          <div class="build__foot">
+            <div class="build__price">
+              <span class="build__price-k">Your cube</span>
+              <span class="build__price-v" data-build-price><span data-ph="price-from-2">$24</span></span>
+            </div>
+            <a class="btn btn--primary btn--lg" href="#offer" data-magnet>Continue to checkout</a>
+          </div>
+          <p class="build__note">Preview only. <span data-ph="availability">Colour and face options are provisional while we finalise production.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · MOMENTS ====================================================== -->
+  <section class="sec">
+    <div class="wrap">
+      <header class="sec__head" data-reveal>
+        <p class="eyebrow">Made for real days</p>
+        <h2 class="h2">Wherever your hands need something to do.</h2>
+      </header>
+      <div class="moments" data-reveal data-stagger>
+        <article class="moment" style="--c:var(--f5);--ci:var(--f5-ink)"><h3>Studying</h3><p>Somewhere for the fidget to go while you keep reading.</p></article>
+        <article class="moment" style="--c:var(--f2);--ci:var(--f2-ink)"><h3>Working</h3><p>Quiet enough for a shared desk or a call you are not speaking on.</p></article>
+        <article class="moment" style="--c:var(--f1);--ci:var(--f1-ink)"><h3>Commuting</h3><p>Pocket sized, no loose parts, nothing to drop on a train.</p></article>
+        <article class="moment" style="--c:var(--f3);--ci:var(--f3-ink)"><h3>Decompressing</h3><p>Something slow and physical at the end of a long day.</p></article>
+        <article class="moment" style="--c:var(--f6);--ci:var(--f6-ink)"><h3>Waiting</h3><p>Queues, waiting rooms, the ten minutes before an appointment.</p></article>
+        <article class="moment" style="--c:var(--f4);--ci:var(--f4-ink)"><h3>Taking a break</h3><p>A short sensory reset between two things that need your full attention.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · THE OFFER ==================================================== -->
+  <section class="sec sec--tint" id="offer">
+    <div class="wrap">
+      <div class="offer" data-reveal>
+        <div class="offer__visual">
+          <div class="shot shot--offer" data-tilt="5">
+            <div class="cube cube--md" data-cube="offer"></div>
+          </div>
+        </div>
+        <div class="offer__body">
+          <p class="eyebrow">The cube</p>
+          <h2 class="h2">Custom Sense³ Cube</h2>
+          <p class="offer__price">
+            <span data-ph="price">$24.00</span>
+            <span class="offer__price-note">One cube, six faces, your colours</span>
+          </p>
+          <p class="body">
+            Everything in one box: the shell in your chosen colour, all six faces you
+            picked, and a spare clip. Assembled by hand and checked before it ships.
+          </p>
+          <ul class="ticks ticks--split">
+            <li>6 interchangeable faces</li>
+            <li><span data-ph="material-2">Durable PETG</span> shell</li>
+            <li><span data-ph="colour-count-3">14</span> colour options</li>
+            <li><span data-ph="giving-model-2">1 donated per 1 sold</span></li>
+          </ul>
+          <div class="offer__cta">
+            <a class="btn btn--primary btn--lg" href="#customize" data-magnet>Build Your Cube</a>
+            <a class="btn btn--ghost btn--lg" href="#faq">Read the FAQ</a>
+          </div>
+          <ul class="badges">
+            <li><span data-ph="badge-1">30-day returns</span></li>
+            <li><span data-ph="badge-2">Ships in 3–5 days</span></li>
+            <li><span data-ph="badge-3">Free shipping over $35</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · SPECS ======================================================== -->
+  <section class="sec" id="specs">
+    <div class="wrap specs">
+      <header class="sec__head sec__head--left" data-reveal>
+        <p class="eyebrow">Materials &amp; quality</p>
+        <h2 class="h2">Made to be carried, not babied.</h2>
+        <p class="sec__lede">A sensory tool gets used every day. It should survive that.</p>
+      </header>
+      <dl class="spec" data-reveal data-stagger>
+        <div class="spec__row"><dt>Shell material</dt><dd><span data-ph="spec-material">PETG, 3D printed</span></dd></div>
+        <div class="spec__row"><dt>Dimensions</dt><dd><span data-ph="spec-dimensions">Approx. 40 × 40 × 40 mm</span></dd></div>
+        <div class="spec__row"><dt>Weight</dt><dd><span data-ph="spec-weight">Approx. 45 g</span></dd></div>
+        <div class="spec__row"><dt>Faces</dt><dd>Six sockets, each accepting any face attachment</dd></div>
+        <div class="spec__row"><dt>Finish</dt><dd><span data-ph="spec-finish">Matte, lightly textured</span></dd></div>
+        <div class="spec__row"><dt>Cleaning</dt><dd><span data-ph="spec-cleaning">Wipe with a damp cloth. Do not submerge.</span></dd></div>
+        <div class="spec__row"><dt>Spares</dt><dd>Individual faces sold separately, so one worn part is not a new cube</dd></div>
+        <div class="spec__row"><dt>Age guidance</dt><dd><span data-ph="spec-age">Not suitable for children under 3. Contains small parts.</span></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 10 · IMPACT (the one dark band) ================================== -->
+  <section class="sec impact" id="impact">
+    <div class="wrap impact__grid" data-reveal>
+      <div>
+        <p class="eyebrow eyebrow--light">Our giving model</p>
+        <h2 class="h2 h2--light">One for you.<br><em>One for someone who needs it.</em></h2>
+        <p class="body body--light">
+          For every cube sold, we donate one to a school, clinic or support programme
+          that has asked for sensory tools and cannot buy them at scale. The people
+          who benefit most from a cube like this are often the least likely to be
+          given one.
+        </p>
+        <a class="btn btn--light" href="#contact">Partner with us</a>
+      </div>
+      <div class="impact__stat">
+        <span class="impact__n" data-ph="donated-2">500+</span>
+        <span class="impact__l">cubes donated so far</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · SOCIAL PROOF ================================================ -->
+  <section class="sec">
+    <div class="wrap">
+      <header class="sec__head" data-reveal>
+        <p class="eyebrow">What people say</p>
+        <h2 class="h2">Kept in a pocket, used every day.</h2>
+      </header>
+      <div class="quotes" data-reveal data-stagger>
+        <figure class="quote" style="--c:var(--f5);--ci:var(--f5-ink)">
+          <blockquote data-ph="quote-1">I stopped clicking my pen in seminars. That alone was worth it.</blockquote>
+          <figcaption data-ph="quote-1-by">Placeholder review · replace with a real customer quote</figcaption>
+        </figure>
+        <figure class="quote" style="--c:var(--f3);--ci:var(--f3-ink)">
+          <blockquote data-ph="quote-2">The swappable faces are the bit I did not expect to care about, and now it is the reason I still use it.</blockquote>
+          <figcaption data-ph="quote-2-by">Placeholder review · replace with a real customer quote</figcaption>
+        </figure>
+        <figure class="quote" style="--c:var(--f2);--ci:var(--f2-ink)">
+          <blockquote data-ph="quote-3">It does not look like a toy, so I can have it out on my desk at work.</blockquote>
+          <figcaption data-ph="quote-3-by">Placeholder review · replace with a real customer quote</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · FAQ ========================================================= -->
+  <section class="sec sec--tint" id="faq">
+    <div class="wrap faq">
+      <header class="sec__head sec__head--left" data-reveal>
+        <p class="eyebrow">Questions</p>
+        <h2 class="h2">Before you build one.</h2>
+      </header>
+      <div class="faq__list" data-reveal data-stagger>
+        <details class="qa"><summary>Can I change the faces after I buy it?</summary><p>Yes. Every face pops out and clips back in, and spare faces are sold separately, so you can rebuild the cube whenever what you need changes.</p></details>
+        <details class="qa"><summary>Is it quiet enough for a classroom or an office?</summary><p><span data-ph="faq-quiet">The mechanisms are designed to be felt more than heard. The click and switch faces make a small sound under your own finger; the texture, press and glide faces are effectively silent.</span></p></details>
+        <details class="qa"><summary>Who is it for?</summary><p>Anyone who thinks better with something in their hands. That includes a lot of neurodivergent people, and also students, people on long calls, and anyone who fidgets. It is a everyday object, not a medical device, and it makes no clinical claims.</p></details>
+        <details class="qa"><summary>How long does it take to arrive?</summary><p><span data-ph="faq-shipping">Cubes are assembled to order and typically ship within 3 to 5 working days. Free shipping on orders over $35.</span></p></details>
+        <details class="qa"><summary>What if I do not get on with it?</summary><p><span data-ph="faq-returns">Send it back within 30 days and we will refund it. If one face is not working for you, we would rather swap that face than take the whole cube back.</span></p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · FINAL CTA =================================================== -->
+  <section class="final">
+    <div class="final__wash" aria-hidden="true"></div>
+    <div class="wrap final__inner" data-reveal>
+      <div class="final__copy">
+        <h2 class="h2">Find your way to focus.</h2>
+        <p class="lede">Six sides, built around you. Pick your colours, pick your faces, and have it in your pocket next week.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary btn--lg" href="#customize" data-magnet>Build Your Cube</a>
+          <a class="btn btn--ghost btn--lg" href="#specs">See the specs</a>
+        </div>
+      </div>
+      <div class="final__product">
+        <div class="shot shot--final" data-tilt="7"><div class="cube cube--md" data-cube="final"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · ABOUT + CONTACT ============================================= -->
+  <section class="sec" id="about">
+    <div class="wrap about">
+      <div data-reveal>
+        <p class="eyebrow">About Sense³</p>
+        <h2 class="h2">Why we made this.</h2>
+        <p class="body">
+          Most fidget tools are built to be cheap, and it shows: bright plastic, a toy
+          silhouette, a name that announces your diagnosis to the room. They break, they
+          embarrass people, and they get left in a drawer.
+        </p>
+        <p class="body">
+          Sense³ started from the opposite question. What would a sensory tool look like
+          if it were designed as a proper everyday object first, with the sensory job
+          taken seriously second? Something you would keep on a desk. Something you could
+          take to a lecture without explaining it.
+        </p>
+      </div>
+      <div class="contact" id="contact" data-reveal>
+        <h3 class="contact__t">Have a question?</h3>
+        <p class="body">We answer everything ourselves, usually the same day.</p>
+        <ul class="contact__list">
+          <li><span>Email</span><a href="mailto:hello@sensecubed.com" data-ph="contact-email">hello@sensecubed.com</a></li>
+          <li><span>Instagram</span><a href="#" data-ph="contact-social">@sensecubed</a></li>
+          <li><span>Wholesale</span><a href="mailto:hello@sensecubed.com" data-ph="contact-wholesale">Schools and clinics welcome</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- footer ---------------------------------------------------------------- -->
+<footer class="foot">
+  <div class="wrap foot__grid">
+    <div class="foot__brand">
+      <a class="brand brand--foot" href="#top" aria-label="Sense³ home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none"><rect x="3.5" y="3.5" width="21" height="21" rx="6.5" stroke="currentColor" stroke-width="2.6"/><circle cx="14" cy="14" r="3.4" fill="currentColor"/></svg>
+        </span>
+        <span class="brand__name">Sense<sup>3</sup></span>
+      </a>
+      <p class="foot__tag">A customisable sensory cube for focus, stress relief and everyday regulation.</p>
+    </div>
+    <nav class="foot__nav" aria-label="Footer">
+      <div><h4>Shop</h4><a href="#customize">Build your cube</a><a href="#offer">The cube</a><a href="#sides">Six sides</a><a href="#specs">Specs</a></div>
+      <div><h4>Company</h4><a href="#why">Why Sense³</a><a href="#about">About</a><a href="#impact">Our giving model</a><a href="#contact">Contact</a></div>
+      <div><h4>Help</h4><a href="#faq">FAQ</a><a href="#faq">Shipping</a><a href="#faq">Returns</a><a href="mailto:hello@sensecubed.com">Email us</a></div>
+    </nav>
+  </div>
+  <div class="wrap foot__base">
+    <p>© <span data-year>2026</span> Sense³. Made with intention.</p>
+    <p class="foot__draft">Draft build. Prices, specs, quotes and imagery are placeholders.</p>
+  </div>
+</footer>
+
+<div class="hotcard" data-hotcard hidden>
+  <button class="hotcard__x" type="button" aria-label="Close">&times;</button>
+  <h4 data-hotcard-t></h4>
+  <p data-hotcard-b></p>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

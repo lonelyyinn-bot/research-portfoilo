@@ -1,0 +1,6 @@
+node_modules/
+package-lock.json
+# Per-position screenshots are regenerable: node lab/verify.mjs --out lab/shots
+# The contact sheets are kept, because they are the evidence.
+lab/*/[0-9][0-9].png
+lab/bundle-shots/
