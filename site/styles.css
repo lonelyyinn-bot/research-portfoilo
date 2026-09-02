@@ -491,6 +491,124 @@ button, input, select { font: inherit; color: inherit; }
 .final__product { display: grid; justify-items: center; }
 .shot--final { --wash: rgba(219,58,21,.20); padding: 1.5rem; }
 
+/* --------------------------------------------------------------------- team
+   Two groups in one section, each with its own accent so Research & Development
+   reads as a discipline rather than an afterthought. Deliberately NOT using the
+   six face hues: those are a code for the six mechanisms, and spending them on
+   people would empty the code of meaning. */
+.tm-group + .tm-group { margin-top: clamp(2.5rem, 5vw, 4rem); }
+.tm-group__head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem;
+  padding-bottom: .875rem; margin-bottom: 1.5rem;
+  border-bottom: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.tm-group__t {
+  position: relative; margin: 0; padding-left: 1.125rem;
+  font-family: var(--display); font-weight: 700; font-size: var(--t-xl);
+  letter-spacing: -.02em; color: var(--ci);
+}
+.tm-group__t::before {
+  content: ""; position: absolute; left: 0; top: .28em;
+  width: .5rem; height: .5rem; border-radius: 50%; background: var(--c);
+}
+.tm-group__b { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* Cards take their natural height. Stretching them to the row made a member
+   with no optional fields into a mostly empty box; letting it be short reads
+   as "there is nothing more to say here", which is the truth. */
+.tm-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 34rem) { .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 58rem) { .tm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.tm {
+  display: flex; flex-direction: column; gap: .75rem;
+  padding: 1.5rem 1.375rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+  transition: transform var(--base) var(--ease), box-shadow var(--base) var(--ease),
+              border-color var(--base) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm:hover { transform: translateY(-3px); box-shadow: var(--e2); border-color: color-mix(in srgb, var(--c) 34%, var(--line)); }
+}
+.tm.is-open { border-color: color-mix(in srgb, var(--c) 46%, var(--line)); box-shadow: var(--e2); }
+
+.tm__head { display: flex; align-items: center; gap: .875rem; }
+.tm__avatar {
+  flex: 0 0 auto; width: 3.25rem; height: 3.25rem; border-radius: 14px;
+  display: grid; place-items: center;
+  font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em;
+  color: #fff;
+  /* No white stop: the lightest point of this gradient sits under white text,
+     so it has to clear 4.5:1 on its own. Depth comes from the dark end. */
+  background: linear-gradient(158deg, var(--c), color-mix(in srgb, var(--c) 76%, #000));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), var(--e1);
+}
+.tm__avatar--photo { object-fit: cover; padding: 0; }
+.tm__id { min-width: 0; }
+.tm__name {
+  margin: 0 0 .15rem; font-family: var(--display); font-weight: 700;
+  font-size: var(--t-lg); line-height: 1.15; letter-spacing: -.02em; color: var(--ink);
+}
+.tm__role { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+.tm__abbr {
+  display: inline-block; padding: .1rem .45rem; border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--ci);
+  font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.tm__full { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }
+
+/* Affiliation: understated, and reusable for a university, hospital or lab. */
+.tm__affil {
+  margin: 0; padding-left: .75rem;
+  border-left: 2px solid color-mix(in srgb, var(--c) 28%, transparent);
+  display: grid; gap: .05rem;
+}
+.tm__org { font-size: var(--t-sm); font-weight: 600; color: var(--ink); line-height: 1.35; }
+.tm__dept { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }
+
+.tm__email {
+  font-size: var(--t-sm); font-weight: 600; color: var(--ci);
+  text-decoration: none; word-break: break-word;
+  text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--c) 35%, transparent);
+  text-underline-offset: .2em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm__email:hover { text-decoration-color: currentColor; }
+}
+
+.tm__more {
+  margin-top: .25rem; align-self: flex-start;
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .4rem .75rem .4rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--c) 32%, var(--line));
+  background: transparent; color: var(--ci);
+  font-size: var(--t-xs); font-weight: 700; letter-spacing: .02em;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm__more:hover { background: color-mix(in srgb, var(--c) 10%, #fff); border-color: var(--c); }
+}
+.tm__more-i {
+  width: .5rem; height: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-1px) rotate(45deg); transition: transform var(--fast) var(--ease);
+}
+.tm__more[aria-expanded="true"] .tm__more-i { transform: translateY(1px) rotate(-135deg); }
+
+.tm__panel { display: grid; gap: .75rem; padding-top: .25rem; }
+/* An author `display` beats the UA's [hidden] rule at equal specificity, so
+   every panel rendered open. Restate it. */
+.tm__panel[hidden] { display: none; }
+.tm__bio { margin: 0; font-size: var(--t-sm); line-height: 1.6; color: var(--ink-2); }
+.tm__link {
+  justify-self: start; font-size: var(--t-xs); font-weight: 700; color: var(--ci);
+  text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--c) 40%, transparent);
+  padding-bottom: 1px;
+}
+.tm__link::after { content: " \2197"; }
+@media (hover: hover) and (pointer: fine) { .tm__link:hover { border-bottom-color: currentColor; } }
+
 /* -------------------------------------------------------------- about, foot */
 .about { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
 @media (min-width: 58rem) { .about { grid-template-columns: 1.15fr .85fr; } }

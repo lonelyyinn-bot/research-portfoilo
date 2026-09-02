@@ -519,6 +519,124 @@ button, input, select { font: inherit; color: inherit; }
 .final__product { display: grid; justify-items: center; }
 .shot--final { --wash: rgba(219,58,21,.20); padding: 1.5rem; }
 
+/* --------------------------------------------------------------------- team
+   Two groups in one section, each with its own accent so Research & Development
+   reads as a discipline rather than an afterthought. Deliberately NOT using the
+   six face hues: those are a code for the six mechanisms, and spending them on
+   people would empty the code of meaning. */
+.tm-group + .tm-group { margin-top: clamp(2.5rem, 5vw, 4rem); }
+.tm-group__head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem;
+  padding-bottom: .875rem; margin-bottom: 1.5rem;
+  border-bottom: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.tm-group__t {
+  position: relative; margin: 0; padding-left: 1.125rem;
+  font-family: var(--display); font-weight: 700; font-size: var(--t-xl);
+  letter-spacing: -.02em; color: var(--ci);
+}
+.tm-group__t::before {
+  content: ""; position: absolute; left: 0; top: .28em;
+  width: .5rem; height: .5rem; border-radius: 50%; background: var(--c);
+}
+.tm-group__b { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* Cards take their natural height. Stretching them to the row made a member
+   with no optional fields into a mostly empty box; letting it be short reads
+   as "there is nothing more to say here", which is the truth. */
+.tm-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 34rem) { .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 58rem) { .tm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.tm {
+  display: flex; flex-direction: column; gap: .75rem;
+  padding: 1.5rem 1.375rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--e1);
+  transition: transform var(--base) var(--ease), box-shadow var(--base) var(--ease),
+              border-color var(--base) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm:hover { transform: translateY(-3px); box-shadow: var(--e2); border-color: color-mix(in srgb, var(--c) 34%, var(--line)); }
+}
+.tm.is-open { border-color: color-mix(in srgb, var(--c) 46%, var(--line)); box-shadow: var(--e2); }
+
+.tm__head { display: flex; align-items: center; gap: .875rem; }
+.tm__avatar {
+  flex: 0 0 auto; width: 3.25rem; height: 3.25rem; border-radius: 14px;
+  display: grid; place-items: center;
+  font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em;
+  color: #fff;
+  /* No white stop: the lightest point of this gradient sits under white text,
+     so it has to clear 4.5:1 on its own. Depth comes from the dark end. */
+  background: linear-gradient(158deg, var(--c), color-mix(in srgb, var(--c) 76%, #000));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), var(--e1);
+}
+.tm__avatar--photo { object-fit: cover; padding: 0; }
+.tm__id { min-width: 0; }
+.tm__name {
+  margin: 0 0 .15rem; font-family: var(--display); font-weight: 700;
+  font-size: var(--t-lg); line-height: 1.15; letter-spacing: -.02em; color: var(--ink);
+}
+.tm__role { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+.tm__abbr {
+  display: inline-block; padding: .1rem .45rem; border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--ci);
+  font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.tm__full { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }
+
+/* Affiliation: understated, and reusable for a university, hospital or lab. */
+.tm__affil {
+  margin: 0; padding-left: .75rem;
+  border-left: 2px solid color-mix(in srgb, var(--c) 28%, transparent);
+  display: grid; gap: .05rem;
+}
+.tm__org { font-size: var(--t-sm); font-weight: 600; color: var(--ink); line-height: 1.35; }
+.tm__dept { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }
+
+.tm__email {
+  font-size: var(--t-sm); font-weight: 600; color: var(--ci);
+  text-decoration: none; word-break: break-word;
+  text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--c) 35%, transparent);
+  text-underline-offset: .2em;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm__email:hover { text-decoration-color: currentColor; }
+}
+
+.tm__more {
+  margin-top: .25rem; align-self: flex-start;
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .4rem .75rem .4rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--c) 32%, var(--line));
+  background: transparent; color: var(--ci);
+  font-size: var(--t-xs); font-weight: 700; letter-spacing: .02em;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm__more:hover { background: color-mix(in srgb, var(--c) 10%, #fff); border-color: var(--c); }
+}
+.tm__more-i {
+  width: .5rem; height: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-1px) rotate(45deg); transition: transform var(--fast) var(--ease);
+}
+.tm__more[aria-expanded="true"] .tm__more-i { transform: translateY(1px) rotate(-135deg); }
+
+.tm__panel { display: grid; gap: .75rem; padding-top: .25rem; }
+/* An author `display` beats the UA's [hidden] rule at equal specificity, so
+   every panel rendered open. Restate it. */
+.tm__panel[hidden] { display: none; }
+.tm__bio { margin: 0; font-size: var(--t-sm); line-height: 1.6; color: var(--ink-2); }
+.tm__link {
+  justify-self: start; font-size: var(--t-xs); font-weight: 700; color: var(--ci);
+  text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--c) 40%, transparent);
+  padding-bottom: 1px;
+}
+.tm__link::after { content: " \2197"; }
+@media (hover: hover) and (pointer: fine) { .tm__link:hover { border-bottom-color: currentColor; } }
+
 /* -------------------------------------------------------------- about, foot */
 .about { display: grid; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
 @media (min-width: 58rem) { .about { grid-template-columns: 1.15fr .85fr; } }
@@ -631,6 +749,7 @@ button, input, select { font: inherit; color: inherit; }
       <a href="#sides">Six Sides</a>
       <a href="#customize">Customize</a>
       <a href="#why">Why Sense³</a>
+      <a href="#team">Team</a>
       <a href="#about">About</a>
     </nav>
 
@@ -1017,6 +1136,20 @@ button, input, select { font: inherit; color: inherit; }
     </div>
   </section>
 
+  <!-- 15 · TEAM ======================================================== -->
+  <section class="sec sec--tint" id="team">
+    <div class="wrap">
+      <header class="sec__head" data-reveal>
+        <p class="eyebrow">Our people</p>
+        <h2 class="h2">The team behind the cube.</h2>
+        <p class="sec__lede">A small group splitting its time between running the company and working out what actually helps.</p>
+      </header>
+      <!-- Rendered from the TEAM structure in app.js. Add a person there, not
+           here: every card is generated, so the layout never needs revisiting. -->
+      <div data-team></div>
+    </div>
+  </section>
+
 </main>
 
 <!-- footer ---------------------------------------------------------------- -->
@@ -1033,7 +1166,7 @@ button, input, select { font: inherit; color: inherit; }
     </div>
     <nav class="foot__nav" aria-label="Footer">
       <div><h4>Shop</h4><a href="#customize">Build your cube</a><a href="#offer">The cube</a><a href="#sides">Six sides</a><a href="#specs">Specs</a></div>
-      <div><h4>Company</h4><a href="#why">Why Sense³</a><a href="#about">About</a><a href="#impact">Our giving model</a><a href="#contact">Contact</a></div>
+      <div><h4>Company</h4><a href="#why">Why Sense³</a><a href="#about">About</a><a href="#team">Our people</a><a href="#impact">Our giving model</a><a href="#contact">Contact</a></div>
       <div><h4>Help</h4><a href="#faq">FAQ</a><a href="#faq">Shipping</a><a href="#faq">Returns</a><a href="mailto:hello@sensecubed.com">Email us</a></div>
     </nav>
   </div>
@@ -1112,6 +1245,67 @@ button, input, select { font: inherit; color: inherit; }
       does: 'A two position rocker that commits with a clean snap.',
       best: 'A hard full stop between one task and the next.' }
   ];
+  /* -------------------------------------------------------------- the team --
+     Add a person by adding an object. Nothing else needs touching: the cards,
+     the initials fallback, the profile disclosure and the responsive grid are
+     all generated from this.
+
+       REQUIRED   name, role (the abbreviation), fullRole
+       OPTIONAL   email, affiliation, department, photo, profileLink, bio
+
+     Every optional field is independently optional. A member with none of them
+     renders as a clean name-and-role card with no empty labels, no blank rows
+     and no "View profile" button. Groups work the same way: add one, and it
+     gets its own heading and grid.
+
+     PLACEHOLDER PEOPLE. The names below are stand-ins and the addresses use
+     example.com, which is reserved and can never receive mail. Replace them. */
+  var TEAM = [
+    {
+      id: 'leadership',
+      title: 'Leadership',
+      blurb: 'Running the company day to day.',
+      accent: 'var(--brand)', accentInk: 'var(--brand-deep)',
+      members: [
+        { name: 'Jane Doe', role: 'CEO', fullRole: 'Chief Executive Officer',
+          email: 'jane@example.com',
+          bio: 'Started Sense³ after two years of buying fidget tools that broke, embarrassed people, or both. Sets the product direction and answers most of the email.' },
+        { name: 'Alex Moore', role: 'CFO', fullRole: 'Chief Financial Officer',
+          email: 'alex@example.com' },
+        { name: 'Priya Raman', role: 'COO', fullRole: 'Chief Operating Officer',
+          email: 'priya@example.com',
+          bio: 'Runs assembly, quality checks and everything between a placed order and a posted box.' },
+        { name: 'Sam Okafor', role: 'CMO', fullRole: 'Chief Marketing Officer' },
+        { name: 'Riley Chen', role: 'CTO', fullRole: 'Chief Technology Officer',
+          email: 'riley@example.com',
+          profileLink: 'https://example.com/',
+          bio: 'Builds the configurator, the ordering pipeline and the tooling the workshop runs on.' },
+        { name: 'Dr Maya Lindqvist', role: 'CRDO', fullRole: 'Chief Research & Development Officer',
+          email: 'maya@example.com',
+          affiliation: 'University of Toronto', department: 'Department of Psychology',
+          profileLink: 'https://example.com/',
+          bio: 'Leads the research programme and the design of every mechanism. Works with schools and clinics to test whether a face earns its place on the cube before it ships.' }
+      ]
+    },
+    {
+      id: 'research',
+      title: 'Research & Development',
+      blurb: 'Deciding what goes on the cube, and proving it belongs there.',
+      accent: 'var(--f5)', accentInk: 'var(--f5-ink)',
+      members: [
+        { name: 'Dr Nadia Haddad', role: 'Research Lead', fullRole: 'Sensory Interaction Research Lead',
+          email: 'nadia@example.com',
+          affiliation: 'Toronto Rehabilitation Institute', department: 'Sensory Systems Group',
+          bio: 'Designs the studies behind each mechanism and decides when a result is strong enough to act on.' },
+        { name: 'Tom Whitfield', role: 'Research Associate', fullRole: 'Research Associate',
+          affiliation: 'University of Toronto', department: 'Department of Psychology' },
+        { name: 'Ines Duarte', role: 'Product Researcher', fullRole: 'Product Researcher',
+          email: 'ines@example.com',
+          bio: 'Runs the sessions where people use a cube for a fortnight and tell us what they actually reached for.' }
+      ]
+    }
+  ];
+
   /* ===================== END PLACEHOLDER DATA BLOCK ====================== */
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1120,6 +1314,12 @@ button, input, select { font: inherit; color: inherit; }
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var el = function (tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
 
   /* Small line glyphs, one per face. An icon set, not emoji. */
   var GLYPH = {
@@ -1290,6 +1490,125 @@ button, input, select { font: inherit; color: inherit; }
     }
   }
   render();
+
+  /* --------------------------------------------------------------- team -- */
+  function initials(name) {
+    var parts = name.replace(/^(Dr|Prof|Mr|Ms|Mx)\.?\s+/i, '').trim().split(/\s+/);
+    var first = parts[0] || '', last = parts.length > 1 ? parts[parts.length - 1] : '';
+    return (first.charAt(0) + last.charAt(0)).toUpperCase() || name.charAt(0).toUpperCase();
+  }
+
+  function teamCard(m, gi, mi) {
+    var a = document.createElement('article');
+    a.className = 'tm';
+
+    var head = el('div', 'tm__head');
+    if (m.photo) {
+      var img = document.createElement('img');
+      img.className = 'tm__avatar tm__avatar--photo';
+      img.src = m.photo; img.alt = ''; img.width = 64; img.height = 64; img.loading = 'lazy';
+      head.appendChild(img);
+    } else {
+      // No photo is a normal state, not a gap: initials in the group's colour.
+      var mono = el('span', 'tm__avatar', initials(m.name));
+      mono.setAttribute('aria-hidden', 'true');
+      head.appendChild(mono);
+    }
+
+    var id = el('div', 'tm__id');
+    id.appendChild(el('h4', 'tm__name', m.name));
+    var role = el('p', 'tm__role');
+    role.appendChild(el('span', 'tm__abbr', m.role));
+    if (m.fullRole && m.fullRole !== m.role) role.appendChild(el('span', 'tm__full', m.fullRole));
+    id.appendChild(role);
+    head.appendChild(id);
+    a.appendChild(head);
+
+    // Affiliation sits under the role in understated text, and only exists if
+    // there is one. A department without an affiliation still renders.
+    if (m.affiliation || m.department) {
+      var af = el('p', 'tm__affil');
+      if (m.affiliation) af.appendChild(el('span', 'tm__org', m.affiliation));
+      if (m.department) af.appendChild(el('span', 'tm__dept', m.department));
+      a.appendChild(af);
+    }
+
+    if (m.email) {
+      var mail = document.createElement('a');
+      mail.className = 'tm__email';
+      mail.href = 'mailto:' + m.email;
+      mail.textContent = m.email;
+      a.appendChild(mail);
+    }
+
+    // The disclosure exists only when there is something behind it.
+    if (m.bio || m.profileLink) {
+      var pid = 'tm-' + gi + '-' + mi;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tm__more';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', pid);
+      btn.innerHTML = '<span class="tm__more-t">View profile</span>' +
+        '<span class="tm__more-i" aria-hidden="true"></span>';
+      btn.setAttribute('aria-label', 'View profile for ' + m.name);
+
+      var panel = el('div', 'tm__panel');
+      panel.id = pid;
+      panel.hidden = true;
+      if (m.bio) panel.appendChild(el('p', 'tm__bio', m.bio));
+      if (m.profileLink) {
+        var link = document.createElement('a');
+        link.className = 'tm__link';
+        link.href = m.profileLink;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Full profile';
+        link.setAttribute('aria-label', 'Full profile for ' + m.name + ', opens in a new tab');
+        panel.appendChild(link);
+      }
+
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        panel.hidden = open;
+        $('.tm__more-t', btn).textContent = open ? 'View profile' : 'Hide profile';
+        a.classList.toggle('is-open', !open);
+      });
+
+      a.appendChild(btn);
+      a.appendChild(panel);
+    }
+    return a;
+  }
+
+  var teamMount = $('[data-team]');
+  if (teamMount) {
+    TEAM.forEach(function (group, gi) {
+      var sec = el('div', 'tm-group');
+      sec.style.setProperty('--c', group.accent);
+      sec.style.setProperty('--ci', group.accentInk);
+      sec.setAttribute('data-reveal', '');
+
+      var head = el('div', 'tm-group__head');
+      var h3 = el('h3', 'tm-group__t', group.title);
+      h3.id = 'team-' + group.id;
+      head.appendChild(h3);
+      if (group.blurb) head.appendChild(el('p', 'tm-group__b', group.blurb));
+      sec.appendChild(head);
+
+      var grid = el('div', 'tm-grid');
+      grid.setAttribute('role', 'list');
+      grid.setAttribute('aria-labelledby', h3.id);
+      group.members.forEach(function (m, mi) {
+        var card = teamCard(m, gi, mi);
+        card.setAttribute('role', 'listitem');
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+      teamMount.appendChild(sec);
+    });
+  }
 
   /* ------------------------------------------------------------- reveals -- */
   if ('IntersectionObserver' in window) {

@@ -25,6 +25,10 @@ const ctx = await browser.newContext({
 const page = await ctx.newPage();
 const errors = [], failed = [];
 page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+// An uncaught exception surfaces as pageerror, NOT as a console error. Without
+// this the harness reported "console errors: none" on a page whose script had
+// died halfway through.
+page.on("pageerror", e => errors.push("UNCAUGHT: " + e.message));
 page.on("requestfailed", r => failed.push(r.url()));
 page.on("response", r => { if (r.status() >= 400) failed.push(r.status() + " " + r.url()); });
 
@@ -102,7 +106,7 @@ const audit = await page.evaluate(() => {
     }
     return out;
   };
-  const out = { thin: [], fail: [], small: [], overflow: null, counts: {} };
+  const out = { thin: [], fail: [], small: [], gradient: [], overflow: null, counts: {} };
   const seen = new Set();
   document.querySelectorAll("p,h1,h2,h3,h4,li,a,button,dt,dd,summary,figcaption,span,legend,blockquote").forEach(el => {
     if (!el.textContent.trim() || el.children.length > 0) return;
@@ -111,6 +115,20 @@ const audit = await page.evaluate(() => {
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.opacity === "0") return;
     const fg = parse(cs.color); if (fg.length !== 3) return;
+    // A gradient or image background cannot be sampled from computed style, and
+    // pretending it is the ancestor's flat colour produces a confident wrong
+    // number. Report those separately instead of scoring them.
+    let gradAncestor = null, n2 = el;
+    while (n2 && n2 !== document.documentElement) {
+      if (getComputedStyle(n2).backgroundImage !== "none") { gradAncestor = n2; break; }
+      if (alphaOf(getComputedStyle(n2).backgroundColor) >= 0.999) break;
+      n2 = n2.parentElement;
+    }
+    const key0 = el.textContent.trim().slice(0, 32);
+    if (gradAncestor) {
+      if (!out.gradient.some(g => g.text === key0)) out.gradient.push({ text: key0, on: gradAncestor.className || gradAncestor.tagName });
+      return;
+    }
     const cr = ratio(fg, bgOf(el));
     const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700;
     const large = size >= 24 || (size >= 18.66 && bold);
@@ -159,6 +177,8 @@ console.log("  sections", audit.counts.sections, "· primary CTAs", audit.counts
 console.log("  horizontal overflow:", audit.overflow ? audit.overflow + "px  ** FAIL **" : "none");
 console.log("  contrast failures:", audit.fail.length ? JSON.stringify(audit.fail, null, 1) : "none");
 console.log("  contrast thin (within 0.6 of floor):", audit.thin.length ? audit.thin.map(t => `${t.text} ${t.ratio}`).join(" | ") : "none");
+console.log("  not machine-gradable (gradient/image ground, check by eye):",
+            audit.gradient.length ? audit.gradient.map(g => `${g.text} on .${g.on}`).join(" | ") : "none");
 console.log("  tap targets under 24px:", audit.small.length ? audit.small.join(" | ") : "none");
 console.log("  console errors:", pageErrors.length ? pageErrors : "none");
 console.log("  failed requests:", pageFailed.length ? pageFailed : "none");

@@ -46,7 +46,49 @@ grep -n 'data-ph=' index.html
 | `contact-email`, `contact-social`, `contact-wholesale` | `hello@sensecubed.com`, `@sensecubed` | Not registered |
 | `availability` | "provisional" note | Remove once options are final |
 
-## 3 · Product imagery
+## 3 · The team section
+
+`app.js` → the `TEAM` array, at the end of the placeholder block.
+
+Add a person by adding an object. Nothing else needs touching: the cards, the
+initials fallback, the profile disclosure and the responsive grid are all
+generated from the data.
+
+```js
+{
+  name:        'Jane Doe',                              // required
+  role:        'CRDO',                                  // required, the abbreviation
+  fullRole:    'Chief Research & Development Officer',  // required
+  email:       'jane@example.com',                      // optional
+  affiliation: 'University of Toronto',                 // optional
+  department:  'Department of Psychology',              // optional
+  photo:       'assets/team/jane.webp',                 // optional, square, 128px+
+  profileLink: 'https://example.com/jane',              // optional
+  bio:         'One or two sentences.'                  // optional
+}
+```
+
+Every optional field is independently optional, and the card adapts rather than
+showing an empty label:
+
+| Omitted | What happens |
+|---|---|
+| `photo` | Initials in the group's colour, derived from the name |
+| `email` | No email row |
+| `affiliation` / `department` | No affiliation block; either can appear alone |
+| `bio` and `profileLink` | No "View profile" button at all |
+| all of them | A clean name-and-role card, shorter than its neighbours |
+
+**Groups.** Add one by adding an object to `TEAM` with `id`, `title`, optional
+`blurb`, an `accent` and an `accentInk` (a dark companion for text on paper).
+It gets its own heading and grid. Roles are free text, so `Research Team`,
+`Research & Development Team` or anything else works without code changes.
+
+**Placeholder people.** All nine are stand-ins and every address is on
+`example.com`, a reserved domain that can never receive mail. Replace them
+before launch, and delete anyone you do not have permission to name.
+
+## 4 · Product imagery
 
 Every cube is CSS, drawn from the page's own colour tokens. See
 `assets/README.md` for the swap-in convention: the shots sit in named slots and
@@ -58,6 +100,7 @@ a real photo drops into each one without touching layout.
   are placeholders, which is honest in a draft and wrong in production.
 - Replace or delete the `500+` donated figure and the 1:1 giving claim.
 - Confirm the shipping, returns and free-shipping terms, which become promises.
+- Replace the nine placeholder team members and their `example.com` addresses.
 - Remove the draft line in the footer (`.foot__draft`).
 - Point `Continue to checkout` and `Build Your Cube` at a real cart or form.
   They are currently in-page anchors.

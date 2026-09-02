@@ -61,6 +61,67 @@
       does: 'A two position rocker that commits with a clean snap.',
       best: 'A hard full stop between one task and the next.' }
   ];
+  /* -------------------------------------------------------------- the team --
+     Add a person by adding an object. Nothing else needs touching: the cards,
+     the initials fallback, the profile disclosure and the responsive grid are
+     all generated from this.
+
+       REQUIRED   name, role (the abbreviation), fullRole
+       OPTIONAL   email, affiliation, department, photo, profileLink, bio
+
+     Every optional field is independently optional. A member with none of them
+     renders as a clean name-and-role card with no empty labels, no blank rows
+     and no "View profile" button. Groups work the same way: add one, and it
+     gets its own heading and grid.
+
+     PLACEHOLDER PEOPLE. The names below are stand-ins and the addresses use
+     example.com, which is reserved and can never receive mail. Replace them. */
+  var TEAM = [
+    {
+      id: 'leadership',
+      title: 'Leadership',
+      blurb: 'Running the company day to day.',
+      accent: 'var(--brand)', accentInk: 'var(--brand-deep)',
+      members: [
+        { name: 'Jane Doe', role: 'CEO', fullRole: 'Chief Executive Officer',
+          email: 'jane@example.com',
+          bio: 'Started Sense³ after two years of buying fidget tools that broke, embarrassed people, or both. Sets the product direction and answers most of the email.' },
+        { name: 'Alex Moore', role: 'CFO', fullRole: 'Chief Financial Officer',
+          email: 'alex@example.com' },
+        { name: 'Priya Raman', role: 'COO', fullRole: 'Chief Operating Officer',
+          email: 'priya@example.com',
+          bio: 'Runs assembly, quality checks and everything between a placed order and a posted box.' },
+        { name: 'Sam Okafor', role: 'CMO', fullRole: 'Chief Marketing Officer' },
+        { name: 'Riley Chen', role: 'CTO', fullRole: 'Chief Technology Officer',
+          email: 'riley@example.com',
+          profileLink: 'https://example.com/',
+          bio: 'Builds the configurator, the ordering pipeline and the tooling the workshop runs on.' },
+        { name: 'Dr Maya Lindqvist', role: 'CRDO', fullRole: 'Chief Research & Development Officer',
+          email: 'maya@example.com',
+          affiliation: 'University of Toronto', department: 'Department of Psychology',
+          profileLink: 'https://example.com/',
+          bio: 'Leads the research programme and the design of every mechanism. Works with schools and clinics to test whether a face earns its place on the cube before it ships.' }
+      ]
+    },
+    {
+      id: 'research',
+      title: 'Research & Development',
+      blurb: 'Deciding what goes on the cube, and proving it belongs there.',
+      accent: 'var(--f5)', accentInk: 'var(--f5-ink)',
+      members: [
+        { name: 'Dr Nadia Haddad', role: 'Research Lead', fullRole: 'Sensory Interaction Research Lead',
+          email: 'nadia@example.com',
+          affiliation: 'Toronto Rehabilitation Institute', department: 'Sensory Systems Group',
+          bio: 'Designs the studies behind each mechanism and decides when a result is strong enough to act on.' },
+        { name: 'Tom Whitfield', role: 'Research Associate', fullRole: 'Research Associate',
+          affiliation: 'University of Toronto', department: 'Department of Psychology' },
+        { name: 'Ines Duarte', role: 'Product Researcher', fullRole: 'Product Researcher',
+          email: 'ines@example.com',
+          bio: 'Runs the sessions where people use a cube for a fortnight and tell us what they actually reached for.' }
+      ]
+    }
+  ];
+
   /* ===================== END PLACEHOLDER DATA BLOCK ====================== */
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,6 +130,12 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var el = function (tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
 
   /* Small line glyphs, one per face. An icon set, not emoji. */
   var GLYPH = {
@@ -239,6 +306,125 @@
     }
   }
   render();
+
+  /* --------------------------------------------------------------- team -- */
+  function initials(name) {
+    var parts = name.replace(/^(Dr|Prof|Mr|Ms|Mx)\.?\s+/i, '').trim().split(/\s+/);
+    var first = parts[0] || '', last = parts.length > 1 ? parts[parts.length - 1] : '';
+    return (first.charAt(0) + last.charAt(0)).toUpperCase() || name.charAt(0).toUpperCase();
+  }
+
+  function teamCard(m, gi, mi) {
+    var a = document.createElement('article');
+    a.className = 'tm';
+
+    var head = el('div', 'tm__head');
+    if (m.photo) {
+      var img = document.createElement('img');
+      img.className = 'tm__avatar tm__avatar--photo';
+      img.src = m.photo; img.alt = ''; img.width = 64; img.height = 64; img.loading = 'lazy';
+      head.appendChild(img);
+    } else {
+      // No photo is a normal state, not a gap: initials in the group's colour.
+      var mono = el('span', 'tm__avatar', initials(m.name));
+      mono.setAttribute('aria-hidden', 'true');
+      head.appendChild(mono);
+    }
+
+    var id = el('div', 'tm__id');
+    id.appendChild(el('h4', 'tm__name', m.name));
+    var role = el('p', 'tm__role');
+    role.appendChild(el('span', 'tm__abbr', m.role));
+    if (m.fullRole && m.fullRole !== m.role) role.appendChild(el('span', 'tm__full', m.fullRole));
+    id.appendChild(role);
+    head.appendChild(id);
+    a.appendChild(head);
+
+    // Affiliation sits under the role in understated text, and only exists if
+    // there is one. A department without an affiliation still renders.
+    if (m.affiliation || m.department) {
+      var af = el('p', 'tm__affil');
+      if (m.affiliation) af.appendChild(el('span', 'tm__org', m.affiliation));
+      if (m.department) af.appendChild(el('span', 'tm__dept', m.department));
+      a.appendChild(af);
+    }
+
+    if (m.email) {
+      var mail = document.createElement('a');
+      mail.className = 'tm__email';
+      mail.href = 'mailto:' + m.email;
+      mail.textContent = m.email;
+      a.appendChild(mail);
+    }
+
+    // The disclosure exists only when there is something behind it.
+    if (m.bio || m.profileLink) {
+      var pid = 'tm-' + gi + '-' + mi;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tm__more';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', pid);
+      btn.innerHTML = '<span class="tm__more-t">View profile</span>' +
+        '<span class="tm__more-i" aria-hidden="true"></span>';
+      btn.setAttribute('aria-label', 'View profile for ' + m.name);
+
+      var panel = el('div', 'tm__panel');
+      panel.id = pid;
+      panel.hidden = true;
+      if (m.bio) panel.appendChild(el('p', 'tm__bio', m.bio));
+      if (m.profileLink) {
+        var link = document.createElement('a');
+        link.className = 'tm__link';
+        link.href = m.profileLink;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Full profile';
+        link.setAttribute('aria-label', 'Full profile for ' + m.name + ', opens in a new tab');
+        panel.appendChild(link);
+      }
+
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        panel.hidden = open;
+        $('.tm__more-t', btn).textContent = open ? 'View profile' : 'Hide profile';
+        a.classList.toggle('is-open', !open);
+      });
+
+      a.appendChild(btn);
+      a.appendChild(panel);
+    }
+    return a;
+  }
+
+  var teamMount = $('[data-team]');
+  if (teamMount) {
+    TEAM.forEach(function (group, gi) {
+      var sec = el('div', 'tm-group');
+      sec.style.setProperty('--c', group.accent);
+      sec.style.setProperty('--ci', group.accentInk);
+      sec.setAttribute('data-reveal', '');
+
+      var head = el('div', 'tm-group__head');
+      var h3 = el('h3', 'tm-group__t', group.title);
+      h3.id = 'team-' + group.id;
+      head.appendChild(h3);
+      if (group.blurb) head.appendChild(el('p', 'tm-group__b', group.blurb));
+      sec.appendChild(head);
+
+      var grid = el('div', 'tm-grid');
+      grid.setAttribute('role', 'list');
+      grid.setAttribute('aria-labelledby', h3.id);
+      group.members.forEach(function (m, mi) {
+        var card = teamCard(m, gi, mi);
+        card.setAttribute('role', 'listitem');
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+      teamMount.appendChild(sec);
+    });
+  }
 
   /* ------------------------------------------------------------- reveals -- */
   if ('IntersectionObserver' in window) {
