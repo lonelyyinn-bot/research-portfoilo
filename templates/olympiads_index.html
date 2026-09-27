@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">The archive covers {{ olympiads|length }} Canadian national olympiads, listed A–Z below. Each olympiad has a page for every year with recorded results.</p>
+</header>
+<section aria-labelledby="list">
+<h2 id="list">Olympiads A–Z</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Olympiad</th><th scope="col">Abbreviation</th><th scope="col">Years</th><th scope="col" class="num">Results</th><th scope="col">Latest</th></tr>
+</thead>
+<tbody>
+{% for o in olympiads %}
+<tr><td><a href="{{ o.url }}">{{ o.name }}</a></td><td>{{ o.abbr }}</td><td>{{ o.years|min }}–{{ o.years|max }}</td><td class="num">{{ o.results|length }}</td><td><a href="{{ o.latest.url }}">{{ o.short }} {{ o.latest.year }}</a></td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="years">
+<h2 id="years">All years</h2>
+{% for o in olympiads %}
+<h3><a href="{{ o.url }}">{{ o.short }}</a></h3>
+<ul class="inline-list years">
+{% for oy in o.year_pages|reverse %}
+<li><a href="{{ oy.url }}">{{ oy.year }}</a></li>
+{% endfor %}
+</ul>
+{% endfor %}
+</section>
+</article>
+{% endblock %}

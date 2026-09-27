@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">{{ intro }}</p>
+{% include "_year_pager.html" %}
+</header>
+<section aria-labelledby="rankings">
+<h2 id="rankings">{{ table_heading }}</h2>
+<div class="table-wrap">
+<table class="data">
+<caption>{{ caption }}</caption>
+<thead>
+<tr><th scope="col" class="num">Rank</th><th scope="col">Name</th><th scope="col">School</th><th scope="col">Award</th><th scope="col" class="num">Points</th></tr>
+</thead>
+<tbody>
+{% for r in oy.results %}
+<tr><td class="num">{{ r.rank }}</td><td class="name">{% if r.person %}<a href="{{ r.person.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td><td class="school">{% if r.school %}<a href="{{ r.school.url }}">{{ r.school_text }}</a>{% else %}{{ r.school_text }}{% endif %}</td><td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% if top %}
+<section aria-labelledby="top-results">
+<h2 id="top-results">{{ top_heading }}</h2>
+<ul class="plain-list">
+{% for item in top %}
+<li>{{ item }}</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if about %}
+<section aria-labelledby="about">
+<h2 id="about">About these results</h2>
+{% for paragraph in about %}
+<p>{{ paragraph }}</p>
+{% endfor %}
+</section>
+{% endif %}
+{% if others %}
+<section aria-labelledby="same-year">
+<h2 id="same-year">Other {{ oy.year }} olympiad results</h2>
+<ul class="inline-list">
+{% for x in others %}
+<li><a href="{{ x.url }}">{{ x.olympiad.short }} {{ x.year }}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% include "_year_pager.html" %}
+</article>
+{% endblock %}

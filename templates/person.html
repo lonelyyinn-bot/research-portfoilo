@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="profile">
+<header class="page-header">
+<h1>{{ person.name }}</h1>
+{% if highlight %}
+<p class="highlight">{{ highlight }}</p>
+{% endif %}
+{% if person.schools %}
+<p class="profile-school">{{ "School" if person.schools|length == 1 else "Schools" }}: {% for s in person.schools %}<a href="{{ s.url }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+<p class="profile-summary">{{ summary }}</p>
+{% if listed_as %}
+<p class="note">Recorded in the results as {% for name, rs in listed_as %}“{{ name }}” ({% for r in rs %}{{ r.olympiad.abbr }} {{ r.year }}{% if not loop.last %}, {% endif %}{% endfor %}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+{% endif %}
+{% if homonyms %}
+<p class="note">Not the same student as {% for h, detail in homonyms %}<a href="{{ h.url }}">{{ h.name }}</a> ({{ detail }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+{% endif %}
+</header>
+{% if featured %}
+<section aria-labelledby="featured">
+<h2 id="featured">{{ featured[0] }}</h2>
+<p>{{ featured[1] }}</p>
+</section>
+{% endif %}
+<section aria-labelledby="results">
+<h2 id="results">Results</h2>
+<div class="table-wrap">
+<table class="data">
+<caption>{{ person.name }}: {{ person.results|length }} {{ "result" if person.results|length == 1 else "results" }}</caption>
+<thead>
+<tr><th scope="col">Year</th><th scope="col">Olympiad</th><th scope="col" class="num">Rank</th><th scope="col">School</th><th scope="col">Award</th><th scope="col" class="num">Points</th></tr>
+</thead>
+<tbody>
+{% for r in person.results %}
+<tr><td>{{ r.year }}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="school">{% if r.school %}<a href="{{ r.school.url }}">{{ r.school_text }}</a>{% else %}{{ r.school_text }}{% endif %}</td><td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% if person.leaderboard_entries %}
+<section aria-labelledby="leaderboards">
+<h2 id="leaderboards">Leaderboard placements</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Leaderboard</th><th scope="col" class="num">Rank</th><th scope="col">School (as listed)</th><th scope="col" class="num">Total Points</th></tr>
+</thead>
+<tbody>
+{% for e in person.leaderboard_entries %}
+<tr><td><a href="{{ e.board.url }}">{% if e.board.year %}{{ e.board.year }} leaderboard{% else %}Overall leaderboard{% endif %}</a></td><td class="num">{{ e.row.rank }}</td><td class="school">{% if e.school %}<a href="{{ e.school.url }}">{{ e.row.school }}</a>{% else %}{{ e.row.school }}{% endif %}</td><td class="num">{{ e.row.total|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+<section aria-labelledby="related">
+<h2 id="related">Related results</h2>
+<ul class="plain-list">
+{% for link in related %}
+<li>{{ link }}</li>
+{% endfor %}
+</ul>
+</section>
+</article>
+{% endblock %}

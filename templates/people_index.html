@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">All {{ total }} students with recorded results, sorted by name. Each name links to the student's profile with every result in the archive.</p>
+<nav aria-label="Letters">
+<ul class="inline-list letters">
+{% for letter, people in groups %}
+<li><a href="#letter-{{ letter|lower if letter != '#' else 'other' }}">{{ letter }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+</header>
+{% for letter, people in groups %}
+<section aria-labelledby="letter-{{ letter|lower if letter != '#' else 'other' }}">
+<h2 id="letter-{{ letter|lower if letter != '#' else 'other' }}">{{ letter }}</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Name</th><th scope="col">School</th><th scope="col">Olympiads</th><th scope="col">Years</th></tr>
+</thead>
+<tbody>
+{% for p in people %}
+<tr><td class="name"><a href="{{ p.url }}">{{ p.name }}</a></td><td class="school">{% if p.schools %}<a href="{{ p.schools[0].url }}">{{ p.schools[0].name }}</a>{% else %}—{% endif %}</td><td>{% for o in p.olympiads %}{{ o.abbr }}{% if not loop.last %}, {% endif %}{% endfor %}</td><td>{{ p.years|first }}{% if p.years|length > 1 %}–{{ p.years|last }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endfor %}
+</article>
+{% endblock %}

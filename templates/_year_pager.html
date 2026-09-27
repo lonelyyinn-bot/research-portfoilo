@@ -1,0 +1,13 @@
+<nav class="pager" aria-label="{{ o.short }} years">
+{% if oy.prev %}
+<a href="{{ oy.prev.url }}" rel="prev">‹ {{ o.abbr }} {{ oy.prev.year }}</a>
+{% else %}
+<span>‹ No earlier year</span>
+{% endif %}
+<a href="{{ o.url }}">All {{ o.short }} results</a>
+{% if oy.next %}
+<a href="{{ oy.next.url }}" rel="next">{{ o.abbr }} {{ oy.next.year }} ›</a>
+{% else %}
+<span>No later year ›</span>
+{% endif %}
+</nav>

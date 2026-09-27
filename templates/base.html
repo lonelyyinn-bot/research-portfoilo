@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title }}</title>
+<meta name="description" content="{{ page.description }}">
+{% if page.indexable %}
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{{ canonical }}">
+{% else %}
+<meta name="robots" content="noindex,follow">
+{% endif %}
+<meta property="og:type" content="{{ page.og_type }}">
+<meta property="og:site_name" content="{{ site.name }}">
+<meta property="og:title" content="{{ page.og_title }}">
+<meta property="og:description" content="{{ page.description }}">
+{% if page.indexable %}
+<meta property="og:url" content="{{ canonical }}">
+{% endif %}
+<meta property="og:locale" content="en_CA">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ page.og_title }}">
+<meta name="twitter:description" content="{{ page.description }}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ assets['style.css'] }}">
+<script src="{{ assets['search.js'] }}" defer></script>
+{% for data in page.jsonld %}
+<script type="application/ld+json">{{ data|jsonld }}</script>
+{% endfor %}
+</head>
+<body>
+<header class="site-header">
+<div class="wrap header-row">
+<a class="brand" href="/">{{ site.name }}</a>
+<div id="site-search" class="site-search" data-index="{{ assets['search-index.json'] }}"></div>
+</div>
+</header>
+<nav class="site-nav" aria-label="Main">
+<ul class="wrap">
+{% for key, label, url in nav %}
+<li><a href="{{ url }}"{% if page.path == url %} aria-current="page"{% elif page.section == key %} class="active"{% endif %}>{{ label }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+<main class="wrap">
+{% if page.breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+<ol>
+{% for name, path in page.breadcrumbs %}
+{% if loop.last %}
+<li aria-current="page">{{ name }}</li>
+{% else %}
+<li><a href="{{ path }}">{{ name }}</a></li>
+{% endif %}
+{% endfor %}
+</ol>
+</nav>
+{% endif %}
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<nav aria-label="Olympiads">
+<ul class="inline-list">
+{% for o in all_olympiads %}
+<li><a href="{{ o.url }}">{{ o.short }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+<p>{{ site.archive }}: results, ranks, awards, schools and points are shown as recorded in the source workbook.</p>
+<ul class="inline-list">
+<li><a href="/">Home</a></li>
+{% for key, label, url in nav %}
+<li><a href="{{ url }}">{{ label }}</a></li>
+{% endfor %}
+</ul>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="profile">
+<header class="page-header">
+<h1>{{ school.name }}</h1>
+<p class="profile-summary">{{ summary }}</p>
+{% if listed_as %}
+<p class="note">Also recorded as {% for name, count in listed_as %}“{{ name }}” ({{ count }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
+{% endif %}
+</header>
+{% if top %}
+<section aria-labelledby="top-results">
+<h2 id="top-results">Top results</h2>
+<ul class="plain-list">
+{% for item in top %}
+<li>{{ item }}</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+<section aria-labelledby="results">
+<h2 id="results">All results</h2>
+<div class="table-wrap">
+<table class="data">
+<caption>{{ school.name }}: {{ school.results|length }} {{ "result" if school.results|length == 1 else "results" }}</caption>
+<thead>
+<tr><th scope="col">Year</th><th scope="col">Olympiad</th><th scope="col" class="num">Rank</th><th scope="col">Name</th>{% if show_listed %}<th scope="col">School as listed</th>{% endif %}<th scope="col">Award</th><th scope="col" class="num">Points</th></tr>
+</thead>
+<tbody>
+{% for r in school.results %}
+<tr><td>{{ r.year }}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="name">{% if r.person %}<a href="{{ r.person.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>{% if show_listed %}<td class="school"><a href="{{ school.url }}">{{ r.school_text }}</a></td>{% endif %}<td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% if school.leaderboard_entries %}
+<section aria-labelledby="leaderboards">
+<h2 id="leaderboards">School leaderboard placements</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Leaderboard</th><th scope="col" class="num">Rank</th><th scope="col">School (as listed)</th><th scope="col" class="num">Total Points</th><th scope="col" class="num">Scoring Students</th></tr>
+</thead>
+<tbody>
+{% for e in school.leaderboard_entries %}
+<tr><td><a href="{{ e.board.url }}">{% if e.board.year %}{{ e.board.year }} school leaderboard{% else %}Overall school leaderboard{% endif %}</a></td><td class="num">{{ e.row.rank }}</td><td class="school"><a href="{{ school.url }}">{{ e.row.school }}</a></td><td class="num">{{ e.row.total|points }}</td><td class="num">{{ e.row.students }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+<section aria-labelledby="related">
+<h2 id="related">Related results</h2>
+<ul class="plain-list">
+{% for o in school.olympiads %}
+<li><a href="{{ o.url }}">All {{ o.short }} results</a></li>
+{% endfor %}
+<li><a href="/schools/">All schools A–Z</a></li>
+</ul>
+</section>
+</article>
+{% endblock %}

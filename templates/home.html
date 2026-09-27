@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">{{ intro }}</p>
+</header>
+<section aria-labelledby="latest">
+<h2 id="latest">Latest Results</h2>
+<ul class="plain-list">
+{% for item in latest %}
+<li>{{ item }}</li>
+{% endfor %}
+</ul>
+<p><a href="/results/">All results by year</a></p>
+</section>
+<section aria-labelledby="olympiads">
+<h2 id="olympiads">Olympiads</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Olympiad</th><th scope="col">Years</th><th scope="col" class="num">Results</th><th scope="col">Latest</th></tr>
+</thead>
+<tbody>
+{% for o in olympiads %}
+<tr><td><a href="{{ o.url }}">{{ o.name }}</a></td><td>{{ o.years|min }}–{{ o.years|max }}</td><td class="num">{{ o.results|length }}</td><td><a href="{{ o.latest.url }}">{{ o.abbr }} {{ o.latest.year }}</a></td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% if overall_top %}
+<section aria-labelledby="leaderboard">
+<h2 id="leaderboard">Overall leaderboard: top {{ overall_top|length }}</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col" class="num">Rank</th><th scope="col">Name</th><th scope="col">School</th><th scope="col" class="num">Total Points</th></tr>
+</thead>
+<tbody>
+{% for e in overall_top %}
+<tr><td class="num">{{ e.row.rank }}</td><td class="name">{% if e.person %}<a href="{{ e.person.url }}">{{ e.row.name }}</a>{% else %}{{ e.row.name }}{% endif %}</td><td class="school">{% if e.school %}<a href="{{ e.school.url }}">{{ e.row.school }}</a>{% else %}{{ e.row.school }}{% endif %}</td><td class="num">{{ e.row.total|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p><a href="{{ overall.url }}">Full overall leaderboard</a> · <a href="/leaderboard/{{ latest_year }}/">{{ latest_year }} leaderboard</a></p>
+</section>
+{% endif %}
+<section aria-labelledby="browse">
+<h2 id="browse">Browse the archive</h2>
+<ul class="plain-list">
+<li><a href="/results/">Results by year</a> ({{ stats.first }}–{{ stats.last }})</li>
+<li><a href="/olympiads/">Olympiads A–Z</a></li>
+<li><a href="/people/">Students A–Z</a> ({{ stats.people }} students)</li>
+<li><a href="/schools/">Schools A–Z</a> ({{ stats.schools }} schools)</li>
+<li><a href="/leaderboard/">Leaderboards</a></li>
+</ul>
+</section>
+</article>
+{% endblock %}

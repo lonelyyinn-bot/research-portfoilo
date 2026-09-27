@@ -1,0 +1,120 @@
+{
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/olympiads/cmo",
+      "destination": "/olympiads/canadian-mathematical-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cmo/:path*",
+      "destination": "/olympiads/canadian-mathematical-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cpho",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cpho/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cpho-cap",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cpho-cap/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap-prize-exam",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap-prize-exam/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap-high-school-prize-exam",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cap-high-school-prize-exam/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cco",
+      "destination": "/olympiads/canadian-computing-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cco/:path*",
+      "destination": "/olympiads/canadian-computing-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cbo",
+      "destination": "/olympiads/canadian-biology-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/cbo/:path*",
+      "destination": "/olympiads/canadian-biology-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/ceo",
+      "destination": "/olympiads/canadian-economics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/ceo/:path*",
+      "destination": "/olympiads/canadian-economics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/caao",
+      "destination": "/olympiads/canadian-astronomy-and-astrophysics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/olympiads/caao/:path*",
+      "destination": "/olympiads/canadian-astronomy-and-astrophysics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/canadian-physics-olympiad-2026",
+      "destination": "/olympiads/canadian-physics-olympiad/2026/",
+      "permanent": true
+    },
+    {
+      "source": "/cpho-2026",
+      "destination": "/olympiads/canadian-physics-olympiad/2026/",
+      "permanent": true
+    },
+    {
+      "source": "/students",
+      "destination": "/people/",
+      "permanent": true
+    }
+  ]
+}

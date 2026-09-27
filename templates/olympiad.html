@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">{{ intro }}</p>
+<p>{{ facts }}</p>
+</header>
+<section class="latest" aria-labelledby="latest">
+<h2 id="latest">Latest results: {{ latest.year }}</h2>
+<p>{{ latest_line }}</p>
+</section>
+<section aria-labelledby="by-year">
+<h2 id="by-year">Results by year</h2>
+<div class="table-wrap">
+<table class="data">
+<caption>{{ o.abbr }} results by year, {{ o.years|min }}–{{ o.years|max }}</caption>
+<thead>
+<tr><th scope="col">Year</th><th scope="col" class="num">Results</th><th scope="col">1st place</th><th scope="col">School</th></tr>
+</thead>
+<tbody>
+{% for oy, winners, schools in rows %}
+<tr{% if loop.first %} class="current"{% endif %}><td><a href="{{ oy.url }}">{{ o.short }} {{ oy.year }}</a></td><td class="num">{{ oy.results|length }}</td><td class="name">{{ winners }}</td><td class="school">{{ schools }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+</article>
+{% endblock %}

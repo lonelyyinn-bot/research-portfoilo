@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">Every results page in the archive, newest first: {{ rows|length }} competition years across {{ all_olympiads|length }} olympiads. Jump to a year:</p>
+<ul class="inline-list years">
+{% for year in years %}
+<li><a href="#y{{ year }}">{{ year }}</a></li>
+{% endfor %}
+</ul>
+</header>
+<section aria-labelledby="all">
+<h2 id="all">Results pages by year</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">Year</th><th scope="col">Olympiad</th><th scope="col" class="num">Results</th><th scope="col">1st place</th></tr>
+</thead>
+<tbody>
+{% set ns = namespace(year=None) %}
+{% for oy, winners in rows %}
+<tr{% if oy.year != ns.year %} id="y{{ oy.year }}"{% endif %}><td>{{ oy.year }}</td><td><a href="{{ oy.url }}">{{ oy.olympiad.short }} {{ oy.year }}</a></td><td class="num">{{ oy.results|length }}</td><td class="name">{{ winners }}</td></tr>
+{% set ns.year = oy.year %}
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+</article>
+{% endblock %}

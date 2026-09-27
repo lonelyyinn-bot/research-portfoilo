@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">All {{ total }} schools with recorded results, sorted by name. Different spellings of the same school are combined on one page.</p>
+<nav aria-label="Letters">
+<ul class="inline-list letters">
+{% for letter, schools in groups %}
+<li><a href="#letter-{{ letter|lower if letter != '#' else 'other' }}">{{ letter }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+</header>
+{% for letter, schools in groups %}
+<section aria-labelledby="letter-{{ letter|lower if letter != '#' else 'other' }}">
+<h2 id="letter-{{ letter|lower if letter != '#' else 'other' }}">{{ letter }}</h2>
+<div class="table-wrap">
+<table class="data">
+<thead>
+<tr><th scope="col">School</th><th scope="col" class="num">Students</th><th scope="col" class="num">Results</th><th scope="col">Olympiads</th><th scope="col">Years</th></tr>
+</thead>
+<tbody>
+{% for s in schools %}
+<tr><td class="school"><a href="{{ s.url }}">{{ s.name }}</a></td><td class="num">{{ s.persons|length }}</td><td class="num">{{ s.results|length }}</td><td>{% for o in s.olympiads %}{{ o.abbr }}{% if not loop.last %}, {% endif %}{% endfor %}</td><td>{{ s.years|first }}{% if s.years|length > 1 %}–{{ s.years|last }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endfor %}
+</article>
+{% endblock %}
