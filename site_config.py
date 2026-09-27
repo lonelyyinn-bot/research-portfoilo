@@ -135,6 +135,14 @@ REDIRECTS = [
 PRIORITY_YEAR = None      # None = latest year present in the workbook
 PRIORITY_TOP_N = 10
 
+# Students ranked 1..FEATURED_LEADERBOARD_TOP_N on the overall "Leaderboard"
+# sheet get the same profile treatment as Craig Vishwesh: "#rank Olympiad
+# year" title, "<Name> olympiad results." description, highlight line,
+# "<year> <Olympiad>" section, and links from the home page, the overall
+# leaderboard, their school page and their results page. Their headline
+# result is their strongest result (best rank, then most recent).
+FEATURED_LEADERBOARD_TOP_N = 20
+
 # Pin a person's primary achievement (used in title/highlight) when needed.
 PRIMARY_RESULT_OVERRIDES = {
     "craig-vishwesh": ("CPhO-CAP", 2026),

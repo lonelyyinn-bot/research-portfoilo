@@ -128,8 +128,9 @@ class Result:
 
     @property
     def strength(self):
-        """Sort key for 'best result' selection: rank, then recency."""
-        return (self.rank, self.award_level, -self.year, self.olympiad.order)
+        """Sort key for 'best result' selection: rank (Honourable Mentions after
+        placements with the same number), then most recent, then award."""
+        return (self.rank, self.is_hm, -self.year, self.award_level, self.olympiad.order)
 
 
 @dataclass(eq=False)
@@ -239,6 +240,13 @@ class Priority:
     results: list          # this person's results inside a latest-year top group
     secondary: Result | None
     score: float           # SEO templating only; never displayed
+    reasons: list = field(default_factory=list)
+    leaderboard: "BoardEntry | None" = None   # overall-leaderboard row when in the featured top N
+
+    @property
+    def featured(self):
+        """Overall-leaderboard top N: gets the full Craig Vishwesh profile treatment."""
+        return self.leaderboard is not None
 
 
 @dataclass
@@ -267,6 +275,7 @@ class Model:
         self.leaderboard_start = None
         self.priority_year = None
         self.priority_top_n = 10
+        self.featured_top_n = 0
         self.log = IdentityLog()
         self.workbook = None
 
@@ -293,6 +302,11 @@ class Model:
     def priority_people(self):
         people = [p for p in self.people if p.priority]
         return sorted(people, key=lambda p: (-p.priority.score, sort_key(p.name)))
+
+    @property
+    def featured_people(self):
+        people = [p for p in self.people if p.priority and p.priority.featured]
+        return sorted(people, key=lambda p: (p.priority.leaderboard.row.rank, p.priority.leaderboard.row.row))
 
 
 # --------------------------------------------------------------------------
@@ -564,10 +578,32 @@ def _build_leaderboards(model, workbook, aliases, log):
         school.leaderboard_entries.sort(key=lambda e: board_order(e.board))
 
 
+def _pinned_primary(person, cfg):
+    override = cfg.PRIMARY_RESULT_OVERRIDES.get(person.slug)
+    if not override:
+        return None
+    pinned = [r for r in person.results if (r.olympiad.code, r.year) == tuple(override)]
+    if not pinned:
+        raise ModelError(f"PRIMARY_RESULT_OVERRIDES: {person.slug} has no {override} result")
+    return pinned[0]
+
+
 def _build_priority(model, cfg):
+    """Choose the SEO priority group.
+
+    * every student ranked 1..PRIORITY_TOP_N in a latest-year competition;
+    * every student ranked 1..FEATURED_LEADERBOARD_TOP_N on the overall
+      leaderboard ("featured": the full Craig Vishwesh treatment).
+
+    The primary (headline) result is the student's best latest-year result
+    when they are in a latest-year top group, otherwise their strongest
+    result overall. The score only orders templating work in the reports.
+    """
     year = cfg.PRIORITY_YEAR or model.latest_year
     top_n = cfg.PRIORITY_TOP_N
-    model.priority_year, model.priority_top_n = year, top_n
+    featured_n = getattr(cfg, "FEATURED_LEADERBOARD_TOP_N", 0)
+    model.priority_year, model.priority_top_n, model.featured_top_n = year, top_n, featured_n
+
     grouped = defaultdict(list)
     for olympiad in model.olympiads:
         oy = olympiad.years.get(year)
@@ -576,30 +612,35 @@ def _build_priority(model, cfg):
         for r in oy.top(top_n):
             if r.person:
                 grouped[r.person].append(r)
+    leaders = {}
+    overall = model.board("people", None)
+    for entry in (overall.entries if overall else []):
+        if entry.row.rank <= featured_n and entry.person and entry.person not in leaders:
+            leaders[entry.person] = entry
 
-    for person, results in grouped.items():
-        results.sort(key=lambda r: (r.rank, r.award_level, r.olympiad.order))
-        primary = results[0]
-        override = cfg.PRIMARY_RESULT_OVERRIDES.get(person.slug)
-        if override:
-            pinned = [r for r in person.results if (r.olympiad.code, r.year) == tuple(override)]
-            if not pinned:
-                raise ModelError(f"PRIMARY_RESULT_OVERRIDES: {person.slug} has no {override} result")
-            primary = pinned[0]
+    for person in sorted(set(grouped) | set(leaders), key=lambda p: p.slug):
+        results = sorted(grouped.get(person, []), key=lambda r: (r.rank, r.award_level, r.olympiad.order))
+        primary = (_pinned_primary(person, cfg) or (results[0] if results else None)
+                   or min(person.results, key=lambda r: r.strength))
         better = [r for r in person.results
                   if r is not primary and not r.is_hm and r.rank < primary.rank]
         secondary = min(better, key=lambda r: r.strength) if better else None
+        entry = leaders.get(person)
 
-        best = results[0]
+        reasons = [f"{r.olympiad.abbr} {r.year} #{r.rank}" for r in results]
+        if entry:
+            reasons.append(f"overall leaderboard #{entry.row.rank}")
         medals = [AWARD_LEVEL[r.medal] for r in results if r.medal]
         score = (
-            max(0, top_n + 1 - best.rank) * 10                      # latest-year placement
+            (max(0, top_n + 1 - results[0].rank) * 10 if results else 0)   # latest-year placement
             + ((30 - 10 * min(medals)) if medals else (5 if any(r.is_hm for r in results) else 0))
-            + 5 * len(person.olympiads)                             # different olympiads
-            + 2 * min(len(person.results), 10)                      # historical results
-            + 25                                                    # in a latest-year top table
+            + 5 * len(person.olympiads)                                    # different olympiads
+            + 2 * min(len(person.results), 10)                             # historical results
+            + (25 if results else 0)                                       # in a latest-year top table
+            + (max(0, featured_n + 1 - entry.row.rank) * 5 if entry else 0)  # overall leaderboard
         )
-        person.priority = Priority(primary=primary, results=results, secondary=secondary, score=score)
+        person.priority = Priority(primary=primary, results=results, secondary=secondary, score=score,
+                                   reasons=reasons, leaderboard=entry)
 
 
 def _check_required_facts(model, cfg):

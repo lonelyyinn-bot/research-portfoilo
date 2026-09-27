@@ -35,6 +35,16 @@
 </table>
 </div>
 </section>
+{% if top %}
+<section aria-labelledby="top-students">
+<h2 id="top-students">{{ top_heading }}</h2>
+<ul class="plain-list">
+{% for item in top %}
+<li>{{ item }}</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
 {% if results_links %}
 <section aria-labelledby="results">
 <h2 id="results">{{ board.year }} olympiad results</h2>

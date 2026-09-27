@@ -140,7 +140,7 @@ with the earliest result keeps it and the others get `-2`, `-3`, …; explicit
 
 | URL | Content |
 |---|---|
-| `/` | overview, latest results, olympiads, top 10 of the overall leaderboard |
+| `/` | overview, latest results, olympiads, top 20 of the overall leaderboard |
 | `/results/` | every olympiad-year page, newest first |
 | `/olympiads/` | olympiads A–Z with every year linked |
 | `/olympiads/{olympiad}/` | results by year with each year's 1st place |
@@ -166,11 +166,20 @@ Olympiad slugs: `canadian-mathematical-olympiad`, `canadian-physics-olympiad`,
 - Every name and school in every table is a plain `<a href>` to its profile.
 - `sitemap.xml` lists all 2,213 indexable pages (no priority/changefreq);
   `robots.txt` points to it.
-- Priority students: everyone ranked 1–10 in a 2026 competition (57 students)
-  gets a title such as `Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad
-  Results`, a one-line highlight, a one-sentence summary and cross-links. The
-  internal score used to order them appears only in `reports/seo-audit.md`,
-  never on the site.
+- Priority students: everyone ranked 1–10 in a 2026 competition, plus the
+  top 20 of the overall leaderboard (72 students), gets a title such as
+  `Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad Results`, a
+  one-line highlight, a one-sentence summary and cross-links. The internal
+  score used to order them appears only in `reports/seo-audit.md`, never on
+  the site.
+- Overall leaderboard top 20 (`FEATURED_LEADERBOARD_TOP_N` in
+  `site_config.py`) get exactly Craig Vishwesh's treatment, built from their
+  strongest result (best rank, then most recent): the `#rank Olympiad year`
+  title, a "`<Name>` olympiad results. …" description, the highlight line, a
+  "`<year> <Olympiad>`" section with a linked sentence, and links from the home
+  page (top 20 table), the overall leaderboard (table and "Top 20" list), their
+  school's "Top results" and their results page. The audit checks all of this
+  for each of the 20.
 - Search is a small script that loads a JSON index when the search box is
   used. It never changes the URL, and nothing on the site depends on it.
 - No hidden text: the audit fails the build if any page contains hidden
@@ -259,3 +268,5 @@ Console and Bing Webmaster Tools.
   internal links between Craig Vishwesh's profile, Unionville High School, the
   CPhO pages, both leaderboards and the home page, and the per-student checks
   for all priority students
+- the same profile treatment and inbound links for each of the overall
+  leaderboard top 20

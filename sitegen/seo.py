@@ -129,7 +129,13 @@ def person_summary(person, link=True):
         out.add(f". The archive lists {n} results for {person.name} from {first} to {last}")
         mentioned = [lead] + extras
         others = [r for r in ordered if r not in mentioned]
-        if others:
+        firsts = sorted((r for r in others if r.rank == 1 and not r.is_hm),
+                        key=lambda r: (r.olympiad.order, r.year))
+        if len(firsts) >= 2:
+            items = [Rich().link(f"{r.olympiad.abbr} {r.year}", r.oy.url) if link
+                     else Rich(f"{r.olympiad.abbr} {r.year}") for r in firsts]
+            out.add(", including 1st places in ").add(join_rich(items))
+        elif others:
             out.add(", including ").add(result_clause(others[0], verb=False, link=link))
         return out.add(".")
     names = join_words([o.short for o in person.olympiads])
@@ -170,13 +176,20 @@ def person_title(person):
 def person_description(person):
     if person.priority:
         lead = person.priority.primary
-        extras = [r for r in person.priority.results if r is not lead]
         secondary = person.priority.secondary
-        if secondary and secondary not in extras:
-            extras.append(secondary)
+        if person.priority.featured:
+            # Same shape as Craig Vishwesh's description.
+            extras = [secondary] if secondary else []
+        else:
+            extras = [r for r in person.priority.results if r is not lead]
+            if secondary and secondary not in extras:
+                extras.append(secondary)
         out = Rich(subject(person, lead, link=False), " ", result_clause(lead, link=False))
         if extras:
             out.add(" and ").add(join_rich([result_clause(r, verb=False, link=False) for r in extras]))
+        if person.priority.featured:
+            return (f"{person.name} olympiad results. {out.text}. "
+                    f"View {person.name}'s complete Canadian olympiad results.")
         out.add(f". View all Canadian olympiad results for {person.name}.")
         return out.text
     if len(person.results) == 1:
@@ -241,7 +254,10 @@ def related_links(person, model):
 # --------------------------------------------------------------------------
 
 def school_top_results(school, limit=5):
-    ranked = sorted(school.results, key=lambda r: r.strength)[:limit]
+    ranked = sorted(school.results, key=lambda r: r.strength)
+    chosen = ranked[:limit] + [r for r in ranked[limit:] if r.person and r.person.priority
+                               and r.person.priority.featured and r is r.person.priority.primary]
+    ranked = sorted(chosen, key=lambda r: r.strength)
     items = []
     for r in ranked:
         item = Rich(f"{cap(placement_award(r))} — ").link(f"{r.olympiad.short} {r.year}", r.oy.url)
@@ -396,6 +412,21 @@ def top_list(oy, n):
         if r.school:
             item.add(f", {r.school.name}")
         items.append(item)
+    return items
+
+
+def leaderboard_top_list(model):
+    """'1st — Warren Bei (Rockridge Secondary School): 1st (Gold) in the 2025
+    Canadian Mathematical Olympiad' for each featured student."""
+    people = model.featured_people
+    ranks = [p.priority.leaderboard.row.rank for p in people]
+    items = []
+    for person in people:
+        entry = person.priority.leaderboard
+        tied = ranks.count(entry.row.rank) > 1
+        item = Rich(f"{'Tied ' if tied else ''}{ordinal(entry.row.rank)} — ", person_ref(person, entry.row.name),
+                    f" ({entry.row.school}): ")
+        items.append(item.add(result_clause(person.priority.primary, verb=False)))
     return items
 
 

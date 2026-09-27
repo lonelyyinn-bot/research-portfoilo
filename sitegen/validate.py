@@ -356,6 +356,9 @@ def validate(builder, model, cfg, aliases):
     # 9. CPhO 2026 / Craig specifics ---------------------------------------------
     specifics = _specific_checks(audit, builder, model, cfg, parsed, absolute)
 
+    # 10. Overall-leaderboard top N get Craig's treatment ------------------------
+    specifics["featured"] = _featured_checks(audit, builder, model, cfg, parsed, absolute)
+
     return audit, priority_rows, specifics, dict(external=external)
 
 
@@ -417,6 +420,55 @@ def _priority_checks(audit, builder, model, cfg, parsed, absolute):
 
 def ordinal_in(result, text):
     return ordinal(result.rank) in text
+
+
+def _featured_checks(audit, builder, model, cfg, parsed, absolute):
+    """Every overall-leaderboard top-N student gets Craig Vishwesh's treatment."""
+    rows, problems = [], []
+    sitemap = (builder.out / "sitemap.xml").read_text(encoding="utf-8")
+    home_links = {href for href, _ in parsed["/"].links}
+    board_links = [href for href, _ in parsed["/leaderboard/"].links]
+    for person in model.featured_people:
+        doc = parsed[person.url]
+        r = person.priority.primary
+        entry = person.priority.leaderboard
+        text = doc.visible_text
+        title = cfg.PAGE_OVERRIDES.get(person.url, {}).get("title") or seo.person_title(person)
+        description = doc.meta.get("description", "")
+        highlight = f"{seo.cap(seo.placement_award(r))} — {r.olympiad.short} / {r.olympiad.code} {r.year}"
+        sentence = seo.featured_sentence(person, r).text
+        year_links = {href for href, _ in parsed[r.oy.url].links}
+        checks = {
+            "one canonical URL in sitemap": (doc.canonical == absolute(person.url)
+                                             and sitemap.count(f"<loc>{absolute(person.url)}</loc>") == 1),
+            "title pattern": (doc.title == title and doc.title.startswith(f"{person.name} — ")
+                              and seo.title_token(r) in doc.title and doc.title.endswith(" | Olympiad Results")),
+            "description pattern": (description.startswith(f"{person.name} olympiad results. {person.name}")
+                                    and f"{r.year} {r.olympiad.name}" in description
+                                    and description.endswith("complete Canadian olympiad results.")),
+            "H1 is the name": doc.h1 == [person.name],
+            "highlight line": highlight in text,
+            "featured heading and sentence": f"{r.year} {r.olympiad.short}" in doc.h2 and sentence in text,
+            "links to results page": (r.oy.url, r.olympiad.short) in doc.links,
+            "links to school page": r.school is None or r.school.url in {h for h, _ in doc.links},
+            "links to overall leaderboard": "/leaderboard/" in {h for h, _ in doc.links},
+            "linked from home page": person.url in home_links,
+            "linked twice from overall leaderboard (table + top list)": board_links.count(person.url) >= 2,
+            "linked from school page": r.school is None or person.url in {
+                h for h, _ in parsed[r.school.url].links},
+            "linked from results page": person.url in year_links,
+            "no hidden text": not doc.hidden,
+        }
+        failed = [k for k, v in checks.items() if not v]
+        if failed:
+            problems.append(f"{person.name}: {', '.join(failed)}")
+        rows.append(dict(rank=entry.row.rank, name=person.name, url=person.url, title=doc.title,
+                         description=description, headline=highlight, failed=failed))
+    audit.check(f"All {len(rows)} overall-leaderboard top-{model.featured_top_n} students have the same profile "
+                "treatment as Craig Vishwesh (title, description, highlight, featured section, "
+                "links from home page, leaderboard, school page and results page)",
+                rows and not problems, "; ".join(problems[:20]))
+    return rows
 
 
 def _specific_checks(audit, builder, model, cfg, parsed, absolute):
@@ -556,10 +608,21 @@ def write_report(path, audit, priority_rows, specifics, extra, builder, model, c
         lines += ["", "Links from the profile into the cluster:", ""]
         for href, text in specifics.get("craig_outgoing", []):
             lines.append(f"- “{text}” → `{href}`")
+    featured = specifics.get("featured", [])
+    if featured:
+        lines += ["", f"## Overall leaderboard top {model.featured_top_n}", "",
+                  "These students get the same profile treatment as Craig Vishwesh.", "",
+                  "| Rank | Student | Headline result | Title | Meta description | Checks |",
+                  "|---:|---|---|---|---|---|"]
+        for row in featured:
+            status = "all pass" if not row["failed"] else "FAIL: " + ", ".join(row["failed"])
+            lines.append(f"| {row['rank']} | [{md(row['name'])}]({builder.site_url}{row['url']}) | "
+                         f"{md(row['headline'])} | {md(row['title'])} | {md(row['description'])} | {md(status)} |")
     lines += ["", "## Priority students", "",
               "Selected automatically: every student with a result ranked 1–"
-              f"{model.priority_top_n} in a {model.priority_year} competition. The score only orders "
-              "templating work and is never shown on the site.", "",
+              f"{model.priority_top_n} in a {model.priority_year} competition, plus the overall "
+              f"leaderboard top {model.featured_top_n}. The score only orders templating work and is "
+              "never shown on the site.", "",
               "| Student | Primary result | Score | Title | Checks |", "|---|---|---:|---|---|"]
     for row in priority_rows:
         status = "all pass" if not row["failed"] else "FAIL: " + ", ".join(row["failed"])

@@ -144,6 +144,8 @@ class SiteBuilder:
                  f"{stats['people']} students from {stats['schools']} schools, {stats['first']}–{stats['last']}, "
                  f"covering the {names}.")
         abbrs = ", ".join(o.abbr for o in m.olympiads)
+        featured_n = m.featured_top_n or 10
+        overall_top = [e for e in overall.entries if e.row.rank <= featured_n] if overall else []
         self.add(Page(
             path="/", template="home.html", kind="home", section="home",
             title=f"{self.cfg.ARCHIVE_NAME} — {abbrs}{seo.SITE_SUFFIX}",
@@ -154,8 +156,8 @@ class SiteBuilder:
             h1=self.cfg.ARCHIVE_NAME,
             jsonld=[seo.website_ld(self.cfg.SITE_NAME, self.absolute)],
             context=dict(intro=intro, latest=latest_items, latest_year=m.latest_year,
-                         olympiads=m.olympiads, overall=overall,
-                         overall_top=overall.entries[:10] if overall else [], stats=stats),
+                         olympiads=m.olympiads, overall=overall, featured_n=featured_n,
+                         overall_top=overall_top, stats=stats),
         ))
 
     # Results by year --------------------------------------------------------
@@ -325,7 +327,9 @@ class SiteBuilder:
                 context=dict(board=board, intro=intro, columns=[codes[c] for c in board.columns],
                              year_links=year_links, school_board=m.board("schools", board.year),
                              results_links=results_links, scoring=m.scoring if board.year is None else None,
-                             overall=m.board("people", None)),
+                             overall=m.board("people", None),
+                             top=seo.leaderboard_top_list(m) if board.year is None else [],
+                             top_heading=f"Top {m.featured_top_n} on the overall leaderboard"),
                 entity=board,
             ))
 
@@ -378,12 +382,16 @@ class SiteBuilder:
     def page_person(self, p):
         cfg = self.cfg
         featured = None
+        feature_result = None
         if p.slug in cfg.FEATURED_RESULTS:
             code, year = cfg.FEATURED_RESULTS[p.slug]
             match = [r for r in p.results if r.olympiad.code == code and r.year == year]
-            if match:
-                r = match[0]
-                featured = (f"{r.year} {r.olympiad.short}", seo.featured_sentence(p, r))
+            feature_result = match[0] if match else None
+        elif p.priority and p.priority.featured:
+            feature_result = p.priority.primary
+        if feature_result:
+            r = feature_result
+            featured = (f"{r.year} {r.olympiad.short}", seo.featured_sentence(p, r))
         organizations = [s for s in p.schools if s.name not in cfg.NON_ORGANIZATION_SCHOOLS]
         homonyms = []
         for h in p.homonyms:
