@@ -1,9 +1,9 @@
-"""Render the static site: pages, assets, sitemap, robots, redirects, search."""
+"""Render the static site: pages, assets, sitemaps, robots, redirects, search."""
 
 import hashlib
 import json
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
@@ -11,9 +11,9 @@ from xml.sax.saxutils import escape as xml_escape
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 
-from . import seo
+from . import icons, minify, normalize, seo
 from .text import (Rich, count_word, fold, format_points, join_rich, join_words, ordinal, plural,
-                   slugify, sort_key, year_range)
+                   slugify, sort_key, year_range, year_spans)
 
 NAV = [
     ("results", "Results", "/results/"),
@@ -29,6 +29,15 @@ CRUMB_OLYMPIADS = ("Olympiads", "/olympiads/")
 CRUMB_PEOPLE = ("Students", "/people/")
 CRUMB_SCHOOLS = ("Schools", "/schools/")
 CRUMB_LEADERBOARD = ("Leaderboard", "/leaderboard/")
+
+# Which child sitemap each page kind is listed in.
+SITEMAP_GROUPS = {
+    "home": "static", "index": "static",
+    "results-index": "results", "hub": "results", "olympiad": "results", "year": "results",
+    "leaderboard": "results",
+    "person": "people", "school": "schools",
+}
+SITEMAPS = ["static", "results", "people", "schools"]
 
 
 @dataclass
@@ -54,6 +63,10 @@ class Page:
             return self.path.lstrip("/")
         return self.path.lstrip("/") + "index.html"
 
+    @property
+    def sitemap(self):
+        return SITEMAP_GROUPS.get(self.kind)
+
 
 def jsonld_filter(data):
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
@@ -67,6 +80,14 @@ def letter_of(name):
     return first if "A" <= first <= "Z" else "#"
 
 
+def official_link(o, with_host=True):
+    """'UBC CAP High School Prize Exam results (outreach.phas.ubc.ca)'."""
+    if not o.official_url:
+        return None
+    link = Rich().link(o.official_label or o.official_host, o.official_url)
+    return link.add(f" ({o.official_host})") if with_host else link
+
+
 class SiteBuilder:
     def __init__(self, model, cfg, site_url, out_dir, root):
         self.model = model
@@ -77,6 +98,7 @@ class SiteBuilder:
         self.pages = []
         self.warnings = []
         self.assets = {}
+        self.rules = []
         self.env = Environment(
             loader=FileSystemLoader(str(self.root / "templates")),
             autoescape=select_autoescape(["html"]),
@@ -87,9 +109,35 @@ class SiteBuilder:
         self.env.filters.update(points=format_points, ordinal=ordinal, jsonld=jsonld_filter)
         seo.configure(cfg)
 
+        by_year = defaultdict(list)
+        for oy in model.year_pages:
+            by_year[oy.year].append(oy)
+        self.year_pages = {y: sorted(v, key=lambda oy: oy.olympiad.order) for y, v in by_year.items()}
+        minimum = getattr(cfg, "HUB_MIN_OLYMPIADS", 2)
+        self.hubs = {y: pages for y, pages in self.year_pages.items() if len(pages) >= minimum}
+
+        # Main tabs, plus "Top Students <year>" and "Top Schools <year>" for the
+        # latest leaderboard year (the workbook's newest "Leaderboard <year>" sheets).
+        self.nav = list(NAV)
+        year = max((b.year for b in model.boards if b.year), default=None)
+        if year and model.board("people", year):
+            self.nav.append(("top-students", f"Top Students {year}", model.board("people", year).url))
+        if year and model.board("schools", year):
+            self.nav.append(("top-schools", f"Top Schools {year}", model.board("schools", year).url))
+
     # ------------------------------------------------------------------
     def absolute(self, path):
         return self.site_url + path
+
+    def hub_url(self, year):
+        return f"/results/{year}/" if year in self.hubs else None
+
+    def year_url(self, year):
+        """Where a bare year links: its hub, or its only results page."""
+        if year in self.hubs:
+            return self.hub_url(year)
+        pages = self.year_pages.get(year)
+        return pages[0].url if pages else None
 
     def add(self, page):
         overrides = self.cfg.PAGE_OVERRIDES.get(page.path, {})
@@ -108,6 +156,8 @@ class SiteBuilder:
     def build_pages(self):
         self.page_home()
         self.page_results_index()
+        for year in sorted(self.hubs, reverse=True):
+            self.page_hub(year)
         self.page_olympiads_index()
         for olympiad in self.model.olympiads:
             self.page_olympiad(olympiad)
@@ -124,79 +174,146 @@ class SiteBuilder:
         self.dedupe_metadata()
 
     # Home -----------------------------------------------------------------
+    def _first_line(self, oy, label=None):
+        """'Canadian Physics Olympiad 2026 Results — Craig Vishwesh — 1st'."""
+        winners = [r for r in oy.at_rank(1) if not r.is_hm]
+        item = Rich().link(label or f"{oy.olympiad.short} {oy.year} Results", oy.url)
+        if winners:
+            item.add(" — ").add(join_rich([seo.person_ref(r.person, r.person.name) if r.person else Rich(r.name)
+                                           for r in winners]))
+            item.add(" — " + ("1st" if len(winners) == 1 else "tied 1st"))
+        return item
+
     def page_home(self):
         m = self.model
-        latest = [o.latest for o in m.olympiads]
-        latest_items = []
-        for oy in latest:
-            winners = [r for r in oy.at_rank(1) if not r.is_hm]
-            item = Rich().link(f"{oy.olympiad.short} {oy.year} Results", oy.url)
-            if winners:
-                item.add(" — ").add(join_rich([seo.person_ref(r.person, r.person.name) if r.person else Rich(r.name)
-                                               for r in winners]))
-                item.add(" — " + ("1st" if len(winners) == 1 else "tied 1st"))
-            latest_items.append(item)
-        overall = m.board("people", None)
+        latest_year = m.latest_year
+        latest = self.year_pages.get(latest_year, [])
         stats = dict(results=len(m.results), people=len(m.people), schools=len(m.schools),
-                     first=m.years[0], last=m.years[-1])
+                     first=m.years[0], last=m.years[-1], olympiads=len(m.olympiads))
         names = join_words([o.name for o in m.olympiads])
-        intro = (f"A searchable archive of Canadian national olympiad results: {stats['results']} results for "
-                 f"{stats['people']} students from {stats['schools']} schools, {stats['first']}–{stats['last']}, "
-                 f"covering the {names}.")
-        abbrs = ", ".join(o.abbr for o in m.olympiads)
+        intro = (f"{self.cfg.SITE_NAME} is an independent archive of results from "
+                 f"{count_word(len(m.olympiads))} Canadian national olympiads — the {names} — "
+                 f"from {stats['first']} to {stats['last']}: {stats['results']} results for "
+                 f"{stats['people']} students from {stats['schools']} schools.")
+        commons = seo._and_list(o.common for o in m.olympiads)
         featured_n = m.featured_top_n or 10
+        overall = m.board("people", None)
         overall_top = [e for e in overall.entries if e.row.rank <= featured_n] if overall else []
+        years = [(y, self.year_url(y), len(self.year_pages[y])) for y in sorted(self.year_pages, reverse=True)]
+        olympiads = [(o, official_link(o, with_host=False)) for o in m.olympiads]
         self.add(Page(
             path="/", template="home.html", kind="home", section="home",
-            title=f"{self.cfg.ARCHIVE_NAME} — {abbrs}{seo.SITE_SUFFIX}",
-            description=(f"Searchable archive of Canadian national olympiad results, {stats['first']}–{stats['last']}: "
-                         f"{stats['results']} results for {stats['people']} students from {stats['schools']} schools "
-                         f"in the {join_words([o.abbr for o in m.olympiads])}, plus "
+            title=f"{self.cfg.ARCHIVE_NAME} — {commons}{seo.SITE_SUFFIX}",
+            description=(f"Canadian olympiad results, {stats['first']}–{stats['last']}: {stats['results']} results for "
+                         f"{stats['people']} students from {stats['schools']} schools in the "
+                         f"{join_words([o.abbr for o in m.olympiads])}, plus "
                          f"{m.leaderboard_start}–{m.latest_year} leaderboards."),
             h1=self.cfg.ARCHIVE_NAME,
-            jsonld=[seo.website_ld(self.cfg.SITE_NAME, self.absolute)],
-            context=dict(intro=intro, latest=latest_items, latest_year=m.latest_year,
-                         olympiads=m.olympiads, overall=overall, featured_n=featured_n,
-                         overall_top=overall_top, stats=stats),
+            jsonld=[seo.website_ld(self.cfg.SITE_NAME, getattr(self.cfg, "SITE_ALTERNATE_NAMES", []),
+                                   self.absolute)],
+            context=dict(intro=intro, latest=[self._first_line(oy) for oy in latest], latest_year=latest_year,
+                         latest_hub=self.hub_url(latest_year), olympiads=olympiads, overall=overall,
+                         featured_n=featured_n, overall_top=overall_top, stats=stats, years=years,
+                         latest_board=m.board("people", latest_year)),
         ))
 
     # Results by year --------------------------------------------------------
     def page_results_index(self):
         m = self.model
-        by_year = defaultdict(list)
-        for oy in m.year_pages:
-            by_year[oy.year].append(oy)
         rows = []
-        for year in sorted(by_year, reverse=True):
-            for oy in sorted(by_year[year], key=lambda oy: oy.olympiad.order):
-                rows.append((oy, seo.winners_cell(oy)))
+        for year in sorted(self.year_pages, reverse=True):
+            pages = self.year_pages[year]
+            rows.append((year, self.year_url(year), pages, sum(len(oy.results) for oy in pages)))
+        hub_years = sorted(self.hubs)
         self.add(Page(
-            path="/results/", template="results_index.html", kind="index", section="results",
+            path="/results/", template="results_index.html", kind="results-index", section="results",
             title=f"Canadian Olympiad Results by Year, {m.years[0]}–{m.years[-1]}{seo.SITE_SUFFIX}",
-            description=(f"Every Canadian olympiad results page by year, {m.latest_year} back to {m.years[0]}: "
-                         f"{len(m.year_pages)} competition results pages for the "
-                         f"{join_words([o.abbr for o in m.olympiads])}, with each year's 1st place."),
+            description=(f"Canadian olympiad results by year, {m.latest_year} back to {m.years[0]}: "
+                         f"{len(m.year_pages)} results pages for the "
+                         f"{join_words([o.abbr for o in m.olympiads])}, with a page for every year from "
+                         f"{hub_years[0]} to {hub_years[-1]}."),
             h1="Canadian Olympiad Results by Year",
             breadcrumbs=[HOME, CRUMB_RESULTS],
-            context=dict(rows=rows, years=sorted(by_year, reverse=True)),
+            context=dict(rows=rows),
+        ))
+
+    def page_hub(self, year):
+        m = self.model
+        pages = self.year_pages[year]
+        results = [r for oy in pages for r in oy.results]
+        people = {r.person for r in results if r.person}
+        school_counts = Counter(r.school for r in results if r.school)
+        schools = sorted(school_counts.items(), key=lambda item: sort_key(item[0].name))
+        rows = []
+        for oy in pages:
+            winners = [r for r in oy.at_rank(1) if not r.is_hm]
+            unique = []
+            for r in winners:
+                if r.school and r.school not in unique:
+                    unique.append(r.school)
+            rows.append((oy, seo.winners_cell(oy), join_rich([seo.school_ref(s) for s in unique]) or Rich("—")))
+        top = []
+        for oy in pages:
+            items = []
+            for r in oy.results:
+                if r.rank > 3 or r.is_hm:
+                    continue
+                item = Rich(f"{seo.cap(seo.placement_award(r))} — ",
+                            seo.person_ref(r.person, r.name) if r.person else Rich(r.name))
+                if r.school:
+                    item.add(", ").add(seo.school_ref(r.school))
+                items.append(item)
+            if items:
+                top.append((oy, items))
+        board = m.board("people", year)
+        school_board = m.board("schools", year)
+        board_line = None
+        if board and board.entries:
+            lead = min(board.entries, key=lambda e: e.row.rank)
+            leaders = [e for e in board.entries if e.row.rank == lead.row.rank]
+            board_line = Rich("The ").link(f"{year} Canadian Olympiad Leaderboard", board.url).add(
+                " is led by " if len(leaders) == 1 else " is shared at 1st by ")
+            board_line.add(join_rich([
+                Rich(seo.person_ref(e.person, e.row.name) if e.person else Rich(e.row.name), " of ",
+                     Rich().link(e.row.school, e.school.url) if e.school else Rich(e.row.school))
+                for e in leaders]))
+            board_line.add(f" with {format_points(lead.row.total)} points.")
+        hub_years = sorted(self.hubs)
+        i = hub_years.index(year)
+        prev_year = hub_years[i - 1] if i > 0 else None
+        next_year = hub_years[i + 1] if i + 1 < len(hub_years) else None
+        names = join_words([oy.olympiad.name for oy in pages])
+        intro = (f"{year} results from {count_word(len(pages))} Canadian national olympiads: {names}. "
+                 f"{len(results)} results for {len(people)} students from {len(school_counts)} schools.")
+        self.add(Page(
+            path=self.hub_url(year), template="results_year.html", kind="hub", section="results",
+            title=seo.hub_title(year, pages),
+            description=seo.hub_description(year, pages, len(people), len(school_counts)),
+            h1=f"Canadian Olympiad Results {year}",
+            breadcrumbs=[HOME, CRUMB_RESULTS, (str(year), self.hub_url(year))],
+            context=dict(year=year, intro=intro, rows=rows, top=top, board=board, school_board=school_board,
+                         board_line=board_line, schools=schools, prev_year=prev_year, next_year=next_year,
+                         olympiads=m.olympiads),
         ))
 
     # Olympiads ----------------------------------------------------------------
     def page_olympiads_index(self):
         m = self.model
-        olympiads = sorted(m.olympiads, key=lambda o: sort_key(o.name))
+        olympiads = m.olympiads   # workbook order
+        commons = seo._and_list(o.common for o in olympiads)
         self.add(Page(
             path="/olympiads/", template="olympiads_index.html", kind="index", section="olympiads",
-            title=(f"Olympiads A–Z: {count_word(len(olympiads)).capitalize()} Canadian National Olympiads "
-                   f"by Year{seo.SITE_SUFFIX}"),
-            description=(f"All {len(olympiads)} Canadian olympiads in the archive, A–Z: "
-                         f"{join_words([o.short for o in olympiads])}, with links to every year of results."),
+            title=f"Canadian National Olympiads: {commons}{seo.SITE_SUFFIX}",
+            description=(f"The {len(olympiads)} Canadian national olympiads in the archive: "
+                         f"{join_words([f'{o.name} ({o.abbr})' for o in olympiads])}, with links to every "
+                         f"year of results."),
             h1="Olympiads",
             breadcrumbs=[HOME, CRUMB_OLYMPIADS],
             context=dict(olympiads=olympiads),
         ))
 
     def page_olympiad(self, o):
+        m = self.model
         rows = []
         for oy in reversed(o.year_pages):
             winners = [r for r in oy.at_rank(1) if not r.is_hm]
@@ -214,13 +331,17 @@ class SiteBuilder:
             latest_line.add(join_rich([
                 seo.person_ref(r.person, r.person.name) + (Rich(" (", seo.school_ref(r.school), ")") if r.school else Rich())
                 for r in latest_winners]))
+        others = [x for x in m.olympiads if x is not o]
+        boards = [b for b in m.boards if b.year is None or b.year in o.years]
         self.add(Page(
             path=o.url, template="olympiad.html", kind="olympiad", section="olympiads",
             title=seo.olympiad_title(o), description=seo.olympiad_description(o),
             h1=f"{o.short} Results",
             breadcrumbs=[HOME, CRUMB_OLYMPIADS, (o.short, o.url)],
             context=dict(o=o, intro=self.override(o.url, "intro", seo.olympiad_intro(o)),
-                         facts=seo.olympiad_facts(o), latest=latest, latest_line=latest_line, rows=rows),
+                         facts=seo.olympiad_facts(o), latest=latest, latest_line=latest_line, rows=rows,
+                         official=official_link(o), others=others, boards=boards,
+                         latest_hub=self.hub_url(latest.year), year_nav=list(reversed(o.year_pages))),
             entity=o,
         ))
 
@@ -233,21 +354,26 @@ class SiteBuilder:
         if oy.year == m.priority_year:
             top = seo.top_list(oy, m.priority_top_n)
             top_heading = self.override(oy.url, "top_list_heading", f"Top {oy.year} {o.short} Results")
-        jsonld = []
+        title, description = seo.year_title(oy), seo.year_description(oy)
+        jsonld = [seo.webpage_ld(f"{o.short} {oy.year} Results", self.absolute(oy.url))]
         if oy.ranks_are_positions:
             jsonld.append(seo.itemlist_ld(oy, self.absolute))
+        board = m.board("people", oy.year)
         self.add(Page(
             path=oy.url, template="olympiad_year.html", kind="year", section="olympiads",
-            title=seo.year_title(oy), description=seo.year_description(oy),
+            title=title, description=description,
             h1=f"{o.short} {oy.year} Results",
             breadcrumbs=[HOME, CRUMB_OLYMPIADS, (o.short, o.url), (str(oy.year), oy.url)],
             jsonld=jsonld,
             context=dict(
                 oy=oy, o=o,
-                intro=seo.year_intro(oy, self.override(oy.url, "intro_closing")),
-                table_heading=f"{o.short} {oy.year} rankings",
-                caption=f"{o.common} results {oy.year} — {len(oy.results)} {plural(len(oy.results), 'student')}",
+                intro=seo.year_intro(oy, self.override(oy.url, "intro_closing"),
+                                     podium=self.override(oy.url, "intro_podium", (2, 3))),
+                table_heading=f"{o.common} results {oy.year}",
+                caption=f"{oy.year} {o.short} Results",
                 about=seo.year_about(oy, m), top=top, top_heading=top_heading, others=others,
+                official=official_link(o), hub=self.hub_url(oy.year), board=board,
+                year_nav=list(reversed(o.year_pages)),
             ),
             entity=oy,
         ))
@@ -289,8 +415,7 @@ class SiteBuilder:
             if board.year is None:
                 path, h1 = "/leaderboard/", f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}"
                 intro = Rich(f"The overall leaderboard combines leaderboard points from {abbrs} results from "
-                             f"{start} to {m.latest_year}, exactly as listed on the source workbook's "
-                             f"“{board.sheet}” sheet. ", self._leader_sentence(board),
+                             f"{start} to {m.latest_year}. ", self._leader_sentence(board),
                              f" {len(board.entries)} students are listed.")
                 if latest_board and latest_board.entries:
                     lead = min(latest_board.entries, key=lambda e: e.row.rank)
@@ -299,17 +424,17 @@ class SiteBuilder:
                     intro.add(f" of {lead.row.school}.")
                 crumbs = [HOME, CRUMB_LEADERBOARD]
                 leader = min(board.entries, key=lambda e: e.row.rank) if board.entries else None
-                title = f"Overall Canadian Olympiad Leaderboard {start}–{m.latest_year}"
+                title = f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}"
                 if leader:
                     title += f" — {leader.row.name} 1st"
                 description = (f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}: combined points from "
                                f"{abbrs} results. " + self._leader_sentence(board).text +
                                f" {len(board.entries)} students listed.")
+                caption = f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}: {len(board.entries)} students"
             else:
                 path, h1 = board.url, f"{board.year} Canadian Olympiad Leaderboard"
                 intro = Rich(self._leader_sentence(board),
-                             f" {len(board.entries)} students scored leaderboard points in {board.year}, "
-                             f"exactly as listed on the source workbook's “{board.sheet}” sheet.")
+                             f" {len(board.entries)} students scored leaderboard points in {board.year}.")
                 crumbs = [HOME, CRUMB_LEADERBOARD, (str(board.year), board.url)]
                 leader = min(board.entries, key=lambda e: e.row.rank) if board.entries else None
                 title = f"{board.year} Canadian Olympiad Leaderboard"
@@ -319,6 +444,7 @@ class SiteBuilder:
                                + (f"{leader.row.name} of {leader.row.school} is 1st with "
                                   f"{format_points(leader.row.total)} points. " if leader else "")
                                + f"{len(board.entries)} students listed.")
+                caption = f"{board.year} Canadian Olympiad Leaderboard: {len(board.entries)} students"
             year_links = [(y, m.board("people", y).url) for y in years]
             results_links = [x.years[board.year] for x in m.olympiads if board.year and board.year in x.years]
             self.add(Page(
@@ -327,7 +453,8 @@ class SiteBuilder:
                 context=dict(board=board, intro=intro, columns=[codes[c] for c in board.columns],
                              year_links=year_links, school_board=m.board("schools", board.year),
                              results_links=results_links, scoring=m.scoring if board.year is None else None,
-                             overall=m.board("people", None),
+                             overall=m.board("people", None), caption=caption,
+                             hub=self.hub_url(board.year or m.latest_year), hub_year=board.year or m.latest_year,
                              top=seo.leaderboard_top_list(m) if board.year is None else [],
                              top_heading=f"Top {m.featured_top_n} on the overall leaderboard"),
                 entity=board,
@@ -343,8 +470,7 @@ class SiteBuilder:
                 intro.add(school).add(f" is 1st on the {scope} school "
                                       f"leaderboard with {format_points(leader.row.total)} points from "
                                       f"{leader.row.students} scoring {plural(leader.row.students, 'student')}. ")
-            intro.add(f"{len(board.entries)} schools are listed, exactly as recorded on the source workbook's "
-                      f"“{board.sheet}” sheet; school names appear as recorded there.")
+            intro.add(f"{len(board.entries)} schools are listed.")
             crumbs = [HOME, CRUMB_LEADERBOARD] + ([(str(board.year), m.board("people", board.year).url)]
                                                   if board.year and m.board("people", board.year) else [])
             crumbs.append(("School leaderboard", board.url))
@@ -358,7 +484,8 @@ class SiteBuilder:
                 context=dict(board=board, intro=intro, columns=[codes[c] for c in board.columns],
                              year_links=[(y, m.board("schools", y).url) for y in years if m.board("schools", y)],
                              people_board=m.board("people", board.year),
-                             overall=m.board("schools", None)),
+                             overall=m.board("schools", None),
+                             caption=f"{h1}: {len(board.entries)} schools"),
                 entity=board,
             ))
 
@@ -395,6 +522,10 @@ class SiteBuilder:
             if h.schools:
                 detail = f"{h.schools[0].name}, {detail}"
             homonyms.append((h, detail))
+        related = seo.related_links(p, self.model)
+        hub = self.hub_url(r.year)
+        if hub:
+            related.append(Rich().link(f"Canadian Olympiad Results {r.year}", hub))
         self.add(Page(
             path=p.url, template="person.html", kind="person", section="people", og_type="profile",
             title=seo.person_title(p), description=seo.person_description(p), h1=p.name,
@@ -403,8 +534,9 @@ class SiteBuilder:
             context=dict(
                 person=p, highlight=seo.person_highlight(p),
                 summary=seo.person_summary(p), featured=featured,
-                listed_as=sorted(p.listed_as.items()), related=seo.related_links(p, self.model),
+                listed_as=sorted(p.listed_as.items()), related=related,
                 affiliations=organizations, homonyms=homonyms,
+                year_links={y: self.hub_url(y) for y in p.years},
             ),
             entity=p,
         ))
@@ -427,13 +559,20 @@ class SiteBuilder:
         ))
 
     def page_school(self, s):
+        facts = [
+            ("Archive entries", str(len(s.results))),
+            ("Students", str(len(s.persons))),
+            ("Years represented", year_spans(s.years)),
+            ("Competitions represented", join_words([o.name for o in s.olympiads])),
+        ]
         self.add(Page(
             path=s.url, template="school.html", kind="school", section="schools",
-            title=seo.school_title(s), description=seo.school_description(s), h1=s.name,
+            title=seo.school_title(s), description=seo.school_description(s), h1=seo.school_h1(s),
             breadcrumbs=[HOME, CRUMB_SCHOOLS, (s.name, s.url)],
-            context=dict(school=s, summary=seo.school_summary(s), top=seo.school_top_results(s),
+            context=dict(school=s, intro=seo.school_intro(s), facts=facts, top=seo.school_top_results(s),
                          highlight=seo.school_highlight(s), featured=seo.school_featured(s),
-                         listed_as=sorted(s.listed_as.items()), show_listed=bool(s.listed_as)),
+                         listed_as=sorted(s.listed_as.items()), show_listed=bool(s.listed_as),
+                         year_links={y: self.hub_url(y) for y in s.years}),
             entity=s,
         ))
 
@@ -441,7 +580,7 @@ class SiteBuilder:
         self.add(Page(
             path="/404.html", template="404.html", kind="404", indexable=False,
             title=f"Page Not Found{seo.SITE_SUFFIX}",
-            description="This page does not exist. Search or browse the Canadian olympiad results archive.",
+            description="This page does not exist. Search or browse Canadian olympiad results by year, olympiad, student or school.",
             h1="Page not found",
         ))
 
@@ -491,8 +630,8 @@ class SiteBuilder:
 
     def write_assets(self):
         static = self.root / "static"
-        for name in ("style.css", "search.js"):
-            data = (static / name).read_bytes()
+        for name, shrink in (("style.css", minify.css), ("search.js", minify.js)):
+            data = shrink((static / name).read_text(encoding="utf-8")).encode("utf-8")
             url = self.fingerprint(name, data)
             self.assets[name] = url
             self.write(url, data)
@@ -501,6 +640,8 @@ class SiteBuilder:
         self.assets["search-index.json"] = url
         self.write(url, index)
         self.write("/favicon.svg", (static / "favicon.svg").read_bytes())
+        self.write("/favicon.ico", icons.favicon_ico())
+        self.write("/apple-touch-icon.png", icons.png(180))
 
     def search_index(self):
         m = self.model
@@ -522,6 +663,10 @@ class SiteBuilder:
                 entries.append([f"{o.short} {oy.year} Results", oy.url, "Results",
                                 f"{len(oy.results)} {plural(len(oy.results), 'result')}",
                                 f"{o.abbr} {oy.year} {o.common} {oy.year} {o.name}"])
+        for year in sorted(self.hubs, reverse=True):
+            pages = self.hubs[year]
+            entries.append([f"Canadian Olympiad Results {year}", self.hub_url(year), "Results",
+                            ", ".join(oy.olympiad.abbr for oy in pages), str(year)])
         for board in m.boards + m.school_boards:
             page = next(p for p in self.pages if p.path == board.url)
             entries.append([page.h1, board.url, "Leaderboard", "", ""])
@@ -529,31 +674,50 @@ class SiteBuilder:
 
     def render_pages(self):
         common = dict(
-            site=dict(name=self.cfg.SITE_NAME, archive=self.cfg.ARCHIVE_NAME, url=self.site_url),
-            nav=NAV, assets=self.assets, all_olympiads=self.model.olympiads, model=self.model,
-            source=Path(self.cfg.WORKBOOK_PATH).name,
+            site=dict(name=self.cfg.SITE_NAME, brand=getattr(self.cfg, "BRAND_TEXT", self.cfg.SITE_NAME),
+                      url=self.site_url),
+            nav=self.nav, assets=self.assets, all_olympiads=self.model.olympiads, model=self.model,
         )
+        tabs = {url: key for key, _, url in self.nav}
         for page in self.pages:
             template = self.env.get_template(page.template)
             canonical = self.absolute(page.path) if page.indexable else None
-            html = template.render(page=page, canonical=canonical, **common, **page.context)
-            self.write(page.output_file, html)
+            current = tabs.get(page.path, page.section)   # the one tab to highlight
+            html = template.render(page=page, canonical=canonical, nav_current=current,
+                                   **common, **page.context)
+            self.write(page.output_file, minify.html(html))
 
     def lastmod(self):
         modified = self.model.workbook.modified
         return modified.strftime("%Y-%m-%d") if modified else None
 
-    def write_sitemap_and_robots(self):
+    def write_sitemaps_and_robots(self):
+        """/sitemap.xml is a sitemap index of four child sitemaps. Only
+        canonical, indexable pages are listed; lastmod is the date the
+        workbook was last saved (when the data last changed)."""
         lastmod = self.lastmod()
-        lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        stamp = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
+        groups = defaultdict(list)
         for page in self.pages:
-            if not page.indexable:
-                continue
-            lines.append(f"  <url><loc>{xml_escape(self.absolute(page.path))}</loc>"
-                         + (f"<lastmod>{lastmod}</lastmod>" if lastmod else "") + "</url>")
-        lines.append("</urlset>")
-        self.write("/sitemap.xml", "\n".join(lines) + "\n")
+            if page.indexable:
+                if page.sitemap is None:
+                    raise SystemExit(f"No sitemap group for page kind {page.kind!r} ({page.path})")
+                groups[page.sitemap].append(page)
+        index = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        self.sitemap_files = {}
+        for name in SITEMAPS:
+            lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+                     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+            for page in groups.get(name, []):
+                lines.append(f"<url><loc>{xml_escape(self.absolute(page.path))}</loc>{stamp}</url>")
+            lines.append("</urlset>")
+            path = f"/sitemap-{name}.xml"
+            self.write(path, "\n".join(lines) + "\n")
+            self.sitemap_files[path] = [p.path for p in groups.get(name, [])]
+            index.append(f"<sitemap><loc>{xml_escape(self.absolute(path))}</loc>{stamp}</sitemap>")
+        index.append("</sitemapindex>")
+        self.write("/sitemap.xml", "\n".join(index) + "\n")
         self.write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {self.absolute('/sitemap.xml')}\n")
 
     def redirect_rules(self):
@@ -564,9 +728,15 @@ class SiteBuilder:
                 rules.append((f"/olympiads/{alias}/", o.url, True))
         for source, target in self.cfg.REDIRECTS:
             rules.append((source, target, False))
+        for source, target in getattr(self.cfg, "PREFIX_REDIRECTS", []):
+            rules.append((source, target, True))
         existing = {p.path for p in self.pages}
-        # Every recorded spelling of a student or school resolves to its page.
         sources = {rule[0] for rule in rules}
+        # Every recorded spelling of a student or school resolves to its page,
+        # and so does any slug a student or school had in an earlier build.
+        by_id = {e.id: e for e in self.model.people + self.model.schools if e.id}
+        moved = [(f"/{'people' if kind == 'people' else 'schools'}/{old}/", by_id.get(ident))
+                 for kind, old, ident in normalize.previous_slugs(self.root / self.cfg.ENTITY_IDS_PATH)]
         for base, entities in (("/people/", self.model.people), ("/schools/", self.model.schools)):
             for entity in entities:
                 for variant in sorted(entity.variants):
@@ -574,6 +744,10 @@ class SiteBuilder:
                     if source != entity.url and source not in existing and source not in sources:
                         rules.append((source, entity.url, False))
                         sources.add(source)
+        for source, entity in moved:
+            if entity and source != entity.url and source not in existing and source not in sources:
+                rules.append((source, entity.url, False))
+                sources.add(source)
         for source, target, _ in rules:
             if source in existing:
                 raise SystemExit(f"Redirect source {source} is also a generated page")
@@ -581,10 +755,20 @@ class SiteBuilder:
                 raise SystemExit(f"Redirect target {target} is not a generated page")
         return rules
 
+    def host_rules(self):
+        """Netlify domain-level rules: www and http variants -> the canonical origin."""
+        scheme, _, host = self.site_url.partition("://")
+        if scheme != "https" or host.startswith(("www.", "localhost", "127.")) or ":" in host:
+            return []
+        return [(f"https://www.{host}/*", f"{self.site_url}/:splat"),
+                (f"http://www.{host}/*", f"{self.site_url}/:splat")]
+
     def write_redirects(self):
         rules = self.redirect_rules()
-        netlify = ["# Permanent (301) redirects to canonical URLs.",
-                   "# Used by Netlify and Cloudflare Pages. Generated by build.py."]
+        netlify = ["# Permanent (301) redirects to canonical URLs. Generated by build.py.",
+                   "# Netlify reads this file for Git deploys and drag-and-drop deploys."]
+        for source, target in self.host_rules():
+            netlify.append(f"{source} {target} 301!")
         apache = ["# Apache configuration. Generated by build.py.",
                   "ErrorDocument 404 /404.html", "Options -MultiViews", ""]
         vercel = []
@@ -601,6 +785,21 @@ class SiteBuilder:
         self.write("/_redirects", "\n".join(netlify) + "\n")
         self.write("/.htaccess", "\n".join(apache) + "\n")
         self.write("/vercel.json", json.dumps({"trailingSlash": True, "redirects": vercel}, indent=2) + "\n")
+        headers = [
+            "# Response headers (Netlify and Cloudflare Pages). Generated by build.py.",
+            "/*",
+            "  X-Content-Type-Options: nosniff",
+            "  Referrer-Policy: strict-origin-when-cross-origin",
+            "/assets/*",
+            "  Cache-Control: public, max-age=31536000, immutable",
+            "/favicon.ico",
+            "  Cache-Control: public, max-age=604800",
+            "/favicon.svg",
+            "  Cache-Control: public, max-age=604800",
+            "/apple-touch-icon.png",
+            "  Cache-Control: public, max-age=604800",
+        ]
+        self.write("/_headers", "\n".join(headers) + "\n")
         self.rules = rules
 
     def build(self):
@@ -608,6 +807,6 @@ class SiteBuilder:
         self.prepare_output()
         self.write_assets()
         self.render_pages()
-        self.write_sitemap_and_robots()
+        self.write_sitemaps_and_robots()
         self.write_redirects()
         return self

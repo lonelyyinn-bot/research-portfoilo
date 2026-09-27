@@ -2,9 +2,14 @@
 {% block content %}
 <article class="profile">
 <header class="page-header">
-<h1>{{ school.name }}</h1>
+<h1>{{ page.h1 }}</h1>
+<p class="lead">{{ intro }}</p>
+<ul class="facts">
+{% for label, value in facts %}
+<li><strong>{{ label }}:</strong> {{ value }}</li>
+{% endfor %}
+</ul>
 <p class="highlight">{{ highlight }}</p>
-<p class="profile-summary">{{ summary }}</p>
 {% if listed_as %}
 <p class="note">Also recorded as {% for name, count in listed_as %}“{{ name }}” ({{ count }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
 {% endif %}
@@ -33,7 +38,7 @@
 </thead>
 <tbody>
 {% for r in school.results %}
-<tr><td>{{ r.year }}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="name">{% if r.person %}<a href="{{ r.person.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>{% if show_listed %}<td class="school"><a href="{{ school.url }}">{{ r.school_text }}</a></td>{% endif %}<td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
+<tr><td>{% if year_links[r.year] %}<a href="{{ year_links[r.year] }}">{{ r.year }}</a>{% else %}{{ r.year }}{% endif %}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="name">{% if r.person %}<a href="{{ r.person.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>{% if show_listed %}<td class="school"><a href="{{ school.url }}">{{ r.school_text }}</a></td>{% endif %}<td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -44,6 +49,7 @@
 <h2 id="leaderboards">School leaderboard placements</h2>
 <div class="table-wrap">
 <table class="data">
+<caption>{{ school.name }}: school leaderboard placements</caption>
 <thead>
 <tr><th scope="col">Leaderboard</th><th scope="col" class="num">Rank</th><th scope="col">School (as listed)</th><th scope="col" class="num">Total Points</th><th scope="col" class="num">Scoring Students</th></tr>
 </thead>
@@ -57,7 +63,7 @@
 </section>
 {% endif %}
 <section aria-labelledby="related">
-<h2 id="related">Related results</h2>
+<h2 id="related">Related Results</h2>
 <ul class="plain-list">
 {% for o in school.olympiads %}
 <li><a href="{{ o.url }}">All {{ o.short }} results</a></li>

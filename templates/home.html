@@ -6,34 +6,52 @@
 <p class="lead">{{ intro }}</p>
 </header>
 <section aria-labelledby="latest">
-<h2 id="latest">Latest Results</h2>
+<h2 id="latest">Latest results: {{ latest_year }}</h2>
 <ul class="plain-list">
 {% for item in latest %}
 <li>{{ item }}</li>
 {% endfor %}
 </ul>
-<p><a href="/results/">All results by year</a></p>
+<ul class="inline-list">
+{% if latest_hub %}
+<li><a href="{{ latest_hub }}">All {{ latest_year }} results</a></li>
+{% endif %}
+{% if latest_board %}
+<li><a href="{{ latest_board.url }}">{{ latest_year }} leaderboard</a></li>
+{% endif %}
+</ul>
 </section>
 <section aria-labelledby="olympiads">
 <h2 id="olympiads">Olympiads</h2>
 <div class="table-wrap">
 <table class="data">
+<caption>Canadian national olympiads</caption>
 <thead>
-<tr><th scope="col">Olympiad</th><th scope="col">Years</th><th scope="col" class="num">Results</th><th scope="col">Latest</th></tr>
+<tr><th scope="col">Olympiad</th><th scope="col">Years</th><th scope="col" class="num">Results</th><th scope="col">Latest</th><th scope="col">Official results</th></tr>
 </thead>
 <tbody>
-{% for o in olympiads %}
-<tr><td><a href="{{ o.url }}">{{ o.name }}</a></td><td>{{ o.years|min }}–{{ o.years|max }}</td><td class="num">{{ o.results|length }}</td><td><a href="{{ o.latest.url }}">{{ o.abbr }} {{ o.latest.year }}</a></td></tr>
+{% for o, official in olympiads %}
+<tr><td><a href="{{ o.url }}">{{ o.name }}</a></td><td>{{ o.years|min }}–{{ o.years|max }}</td><td class="num">{{ o.results|length }}</td><td><a href="{{ o.latest.url }}">{{ o.abbr }} {{ o.latest.year }}</a></td><td>{% if official %}{{ official }}{% else %}—{% endif %}</td></tr>
 {% endfor %}
 </tbody>
 </table>
 </div>
+</section>
+<section aria-labelledby="by-year">
+<h2 id="by-year">Results by year</h2>
+<ul class="inline-list years">
+{% for year, url, count in years %}
+<li><a href="{{ url }}">{{ year }}</a></li>
+{% endfor %}
+</ul>
+<p><a href="/results/">All years</a></p>
 </section>
 {% if overall_top %}
 <section aria-labelledby="leaderboard">
 <h2 id="leaderboard">Overall leaderboard: top {{ featured_n }}</h2>
 <div class="table-wrap">
 <table class="data">
+<caption>Overall Canadian Olympiad Leaderboard, top {{ featured_n }}</caption>
 <thead>
 <tr><th scope="col" class="num">Rank</th><th scope="col">Name</th><th scope="col">School</th><th scope="col" class="num">Total Points</th></tr>
 </thead>
@@ -44,16 +62,21 @@
 </tbody>
 </table>
 </div>
-<p><a href="{{ overall.url }}">Full overall leaderboard</a> · <a href="/leaderboard/{{ latest_year }}/">{{ latest_year }} leaderboard</a></p>
+<ul class="inline-list">
+<li><a href="{{ overall.url }}">Full overall leaderboard</a></li>
+{% if latest_board %}
+<li><a href="{{ latest_board.url }}">{{ latest_year }} leaderboard</a></li>
+{% endif %}
+</ul>
 </section>
 {% endif %}
 <section aria-labelledby="browse">
-<h2 id="browse">Browse the archive</h2>
+<h2 id="browse">Students and schools</h2>
 <ul class="plain-list">
-<li><a href="/results/">Results by year</a> ({{ stats.first }}–{{ stats.last }})</li>
-<li><a href="/olympiads/">Olympiads A–Z</a></li>
 <li><a href="/people/">Students A–Z</a> ({{ stats.people }} students)</li>
 <li><a href="/schools/">Schools A–Z</a> ({{ stats.schools }} schools)</li>
+<li><a href="/olympiads/">Olympiads</a> ({{ stats.olympiads }})</li>
+<li><a href="/results/">Results by year</a> ({{ stats.first }}–{{ stats.last }})</li>
 <li><a href="/leaderboard/">Leaderboards</a></li>
 </ul>
 </section>

@@ -163,3 +163,15 @@ def join_rich(items, conjunction="and"):
             result.add(f" {conjunction} " if index == len(items) - 1 else ", ")
         result.add(item)
     return result
+
+
+def year_spans(years):
+    """'2010, 2012, 2014–2026': every year, with runs of consecutive years joined."""
+    years = sorted(set(years))
+    spans = []
+    for year in years:
+        if spans and year == spans[-1][1] + 1:
+            spans[-1][1] = year
+        else:
+            spans.append([year, year])
+    return ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in spans)

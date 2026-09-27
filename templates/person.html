@@ -9,9 +9,6 @@
 {% if person.schools %}
 <p class="profile-school">{{ "School" if person.schools|length == 1 else "Schools" }}: {% for s in person.schools %}<a href="{{ s.url }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}
-{% if summary %}
-<p class="profile-summary">{{ summary }}</p>
-{% endif %}
 {% if listed_as %}
 <p class="note">Recorded in the results as {% for name, rs in listed_as %}“{{ name }}” ({% for r in rs %}{{ r.olympiad.abbr }} {{ r.year }}{% if not loop.last %}, {% endif %}{% endfor %}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
 {% endif %}
@@ -21,7 +18,10 @@
 </header>
 <section aria-labelledby="featured">
 <h2 id="featured">{{ featured[0] }}</h2>
-<p{% if not summary %} class="profile-summary"{% endif %}>{{ featured[1] }}</p>
+<p class="profile-summary">{{ featured[1] }}</p>
+{% if summary %}
+<p>{{ summary }}</p>
+{% endif %}
 </section>
 <section aria-labelledby="results">
 <h2 id="results">Results</h2>
@@ -33,7 +33,7 @@
 </thead>
 <tbody>
 {% for r in person.results %}
-<tr><td>{{ r.year }}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="school">{% if r.school %}<a href="{{ r.school.url }}">{{ r.school_text }}</a>{% else %}{{ r.school_text }}{% endif %}</td><td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
+<tr><td>{% if year_links[r.year] %}<a href="{{ year_links[r.year] }}">{{ r.year }}</a>{% else %}{{ r.year }}{% endif %}</td><td><a href="{{ r.oy.url }}">{{ r.olympiad.short }}</a></td><td class="num">{{ r.rank }}</td><td class="school">{% if r.school %}<a href="{{ r.school.url }}">{{ r.school_text }}</a>{% else %}{{ r.school_text }}{% endif %}</td><td>{{ r.award }}</td><td class="num">{{ r.points|points }}</td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -44,6 +44,7 @@
 <h2 id="leaderboards">Leaderboard placements</h2>
 <div class="table-wrap">
 <table class="data">
+<caption>{{ person.name }}: leaderboard placements</caption>
 <thead>
 <tr><th scope="col">Leaderboard</th><th scope="col" class="num">Rank</th><th scope="col">School (as listed)</th><th scope="col" class="num">Total Points</th></tr>
 </thead>
@@ -57,7 +58,7 @@
 </section>
 {% endif %}
 <section aria-labelledby="related">
-<h2 id="related">Related results</h2>
+<h2 id="related">Related Results</h2>
 <ul class="plain-list">
 {% for link in related %}
 <li>{{ link }}</li>

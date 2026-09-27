@@ -13,8 +13,11 @@
 {% if school_board %}
 <li><a href="{{ school_board.url }}">{% if board.year %}{{ board.year }} school leaderboard{% else %}School leaderboard{% endif %}</a></li>
 {% endif %}
+{% if hub %}
+<li><a href="{{ hub }}">Canadian Olympiad Results {{ hub_year }}</a></li>
+{% endif %}
 {% if scoring %}
-<li><a href="#scoring">How points are calculated</a></li>
+<li><a href="#scoring">Scoring</a></li>
 {% endif %}
 </ul>
 </nav>
@@ -23,7 +26,7 @@
 <h2 id="table">{% if board.year %}{{ board.year }} leaderboard{% else %}Overall leaderboard{% endif %}</h2>
 <div class="table-wrap">
 <table class="data{% if columns %} wide{% endif %}">
-<caption>Workbook sheet “{{ board.sheet }}”: {{ board.entries|length }} students</caption>
+<caption>{{ caption }}</caption>
 <thead>
 <tr><th scope="col" class="num">Rank</th><th scope="col">Name</th><th scope="col">School</th>{% for o in columns %}<th scope="col" class="num">{{ o.code }}</th>{% endfor %}<th scope="col" class="num">Total Points</th></tr>
 </thead>
@@ -52,13 +55,16 @@
 {% for oy in results_links %}
 <li><a href="{{ oy.url }}">{{ oy.olympiad.short }} {{ oy.year }}</a></li>
 {% endfor %}
+{% if hub and board.year %}
+<li><a href="{{ hub }}">All {{ board.year }} results</a></li>
+{% endif %}
 </ul>
 </section>
 {% endif %}
 {% if scoring %}
 <section aria-labelledby="scoring">
-<h2 id="scoring">How points are calculated</h2>
-<p>The source workbook's “Scoring” sheet lists base points by rank and a multiplier for each olympiad. Leaderboard start year: {{ model.leaderboard_start }}. The points shown on results pages are the values recorded in the workbook.</p>
+<h2 id="scoring">Scoring</h2>
+<p>Base points by rank and a multiplier for each olympiad. Leaderboard start year: {{ model.leaderboard_start }}.</p>
 <div class="table-pair">
 <div class="table-wrap">
 <table class="data">

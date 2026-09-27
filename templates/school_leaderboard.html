@@ -20,7 +20,7 @@
 <h2 id="table">{% if board.year %}{{ board.year }} school leaderboard{% else %}Overall school leaderboard{% endif %}</h2>
 <div class="table-wrap">
 <table class="data wide">
-<caption>Workbook sheet “{{ board.sheet }}”: {{ board.entries|length }} schools</caption>
+<caption>{{ caption }}</caption>
 <thead>
 <tr><th scope="col" class="num">Rank</th><th scope="col">School</th>{% for o in columns %}<th scope="col" class="num">{{ o.code }}</th>{% endfor %}<th scope="col" class="num">Total Points</th><th scope="col" class="num">Scoring Students</th></tr>
 </thead>

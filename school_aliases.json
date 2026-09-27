@@ -1,0 +1,122 @@
+{
+  "about": "School name rules. Results tables always show each school exactly as recorded in the workbook; these rules only decide which school page a recorded school links to and the name shown on that page. Values that differ only in capitalization, accents, punctuation or spacing are merged automatically. Only obvious variants (abbreviations, punctuation, short forms, spelling slips) are listed here.",
+  "not_schools": [
+    "Redacted for privacy",
+    "—"
+  ],
+  "aliases_about": "School as recorded -> canonical school name.",
+  "aliases": {
+    "U. T. S.": "University of Toronto Schools",
+    "UCC": "Upper Canada College",
+    "TFS High School": "Toronto French School",
+    "ICAE": "Indus Center for Academic Excellence (ICAE)",
+    "LCVI(Loyalist Collegiate & Vocational Institute)": "Loyalist C.V.I.",
+    "Aldershot S.S.": "Aldershot High School",
+    "Bell S.S.": "Bell High School",
+    "Gloucester S.S.": "Gloucester High School",
+    "Colonel Gray Sr. H.S.": "Colonel Gray Senior High",
+    "Fort Richmond C. I.": "Fort Richmond Collegiate",
+    "Harry Ainlay H.S.": "Harry Ainlay Composite High School",
+    "John F. Ross Collegiate": "John F. Ross C. V. I.",
+    "Lester B. Pearson Coll. of the Pacific": "Lester B. Pearson College",
+    "Mt. Douglas SS": "Mount Douglas Secondary School",
+    "Pui Ching M.S.": "Pui Ching Middle School",
+    "St. Francis Xavier Secondary": "St. Francis Xavier Sec. School",
+    "Steveston S.S.": "Steveston Senior Secondary School",
+    "Strathcona Comp. S.S.": "Strathcona Composite High School",
+    "Burnaby North": "Burnaby North Secondary School",
+    "Carson Graham Secondary": "Carson Graham Secondary School",
+    "Cupertino High": "Cupertino High School",
+    "Dover Bay Secondary": "Dover Bay Secondary School",
+    "George S. Henry": "George S. Henry Academy",
+    "Handsworth": "Handsworth S.S.",
+    "InGenius STEAM": "InGenius STEAM Education",
+    "Magee Secondary": "Magee Secondary School",
+    "Prince of Wales": "Prince of Wales Secondary School",
+    "Prince of Wales Mini School": "Prince of Wales Secondary School",
+    "SATEC @ W.A. Porter Collegiate Institute": "W. A. Porter Collegiate Institute",
+    "Semiahmoo": "Semiahmoo Secondary School",
+    "Strathcona Composite": "Strathcona Composite High School",
+    "Strathcona High School": "Strathcona Composite High School",
+    "Vincent Massey Secondary": "Vincent Massey Secondary School",
+    "VSB/UBC": "VSB/UBC Transition School",
+    "West Vancouver Secondary": "West Vancouver Secondary School",
+    "Yale": "Yale Secondary School",
+    "Yale Secondary": "Yale Secondary School",
+    "Andre-Grasset Cegep": "André-Grasset",
+    "Brebeuf Cegep": "Collège Jean-de-Brébeuf",
+    "Jean-de-Brébeuf": "Collège Jean-de-Brébeuf",
+    "Champlain College": "Champlain Regional College",
+    "College Edouard Montpetit": "Édouard-Montpetit",
+    "Edouard Montpetit College": "Édouard-Montpetit",
+    "Dawson Cegep": "Dawson College",
+    "François-Xavier-Ganneau": "Cégep Garneau",
+    "Maisoneuve": "Collège de Maisonneuve",
+    "Merici Cegep": "College Merici",
+    "Sainte-Foy": "Cégep de Sainte-Foy",
+    "Vanier": "Vanier College",
+    "Vanier Cegep": "Vanier College",
+    "North Huston Academy of Science and Mathematics": "North Houston Academy",
+    "Sir John a. Macdonald Collegiate Institute": "Sir John A. Macdonald Collegiate Institute"
+  },
+  "kept_separate_about": "Reviewed and deliberately kept separate (different institutions, or not clearly the same).",
+  "kept_separate": [
+    [
+      "Centennial Collegiate",
+      "Centennial Collegiate and Vocational Institute",
+      "Centennial S.S."
+    ],
+    [
+      "Queen Elizabeth High School",
+      "Queen Elizabeth S.S."
+    ],
+    [
+      "The Sir Winston Churchill schools"
+    ],
+    [
+      "Westmount C.I.",
+      "Westmount Secondary School",
+      "Westmount Charter School"
+    ],
+    [
+      "Abbotsford Collegiate",
+      "Abbotsford Senior Secondary School"
+    ],
+    [
+      "Steveston-London S.S.",
+      "Steveston Senior Secondary School"
+    ],
+    [
+      "Detroit Country Day Middle School",
+      "Detroit Country Day School"
+    ],
+    [
+      "Tsinghua University H.S.",
+      "Tsinghua International School"
+    ],
+    [
+      "Cégep de l'Outaouais",
+      "College De L’Outaouais"
+    ],
+    [
+      "CEGEP de L'Assomption",
+      "Collège de l'Assomption"
+    ],
+    [
+      "Snowdon Campus of Vanier College",
+      "Vanier College"
+    ],
+    [
+      "Richmond S.S.",
+      "Richmond Secondary"
+    ],
+    [
+      "Hon. Vincent Massey S.S.",
+      "Vincent Massey High School"
+    ],
+    [
+      "Sir John A. Macdonald Secondary School",
+      "Sir John A. Macdonald Collegiate Institute"
+    ]
+  ]
+}

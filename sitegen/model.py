@@ -35,7 +35,14 @@ class Olympiad:
     common: str
     order: int
     redirect_aliases: list
+    official_url: str = ""
+    official_label: str = ""
     years: dict = field(default_factory=dict)  # year -> OlympiadYear
+
+    @property
+    def official_host(self):
+        host = self.official_url.split("//", 1)[-1].split("/", 1)[0]
+        return host[4:] if host.startswith("www.") else host
 
     @property
     def url(self):
@@ -139,6 +146,7 @@ class Person:
     name: str
     results: list
     slug: str = ""
+    id: str = ""                        # stable archive ID (data/entity_ids.json)
     variants: Counter = field(default_factory=Counter)
     homonyms: list = field(default_factory=list)
     leaderboard_entries: list = field(default_factory=list)
@@ -182,6 +190,7 @@ class School:
     name: str
     results: list
     slug: str = ""
+    id: str = ""                        # stable archive ID (data/entity_ids.json)
     variants: Counter = field(default_factory=Counter)
     leaderboard_entries: list = field(default_factory=list)
 
@@ -360,6 +369,7 @@ def build(workbook, cfg, aliases):
             code=spec["code"], label=spec["label"], slug=spec["slug"], name=spec["name"],
             short=spec["short"], abbr=spec["abbr"], common=spec["common"], order=order,
             redirect_aliases=list(spec.get("redirect_aliases", [])),
+            official_url=spec.get("official_url", ""), official_label=spec.get("official_label", ""),
         )
         model.olympiads.append(olympiad)
         model.olympiad_by_code[olympiad.code] = olympiad
@@ -377,7 +387,7 @@ def build(workbook, cfg, aliases):
     for olympiad in model.olympiads:
         pages = olympiad.year_pages
         for i, oy in enumerate(pages):
-            oy.results.sort(key=lambda r: (r.rank, r.raw.row))
+            oy.results.sort(key=lambda r: r.raw.row)   # the workbook's own order
             counts = Counter(r.rank for r in oy.results)
             for r in oy.results:
                 r.tied = counts[r.rank] > 1

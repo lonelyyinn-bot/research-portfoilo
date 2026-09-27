@@ -6,15 +6,26 @@
 <p class="lead">{{ intro }}</p>
 <p>{{ facts }}</p>
 </header>
+<nav class="year-nav" aria-labelledby="years">
+<h2 id="years">{{ o.short }} years</h2>
+<ul class="inline-list years">
+{% for oy in year_nav %}
+<li><a href="{{ oy.url }}">{{ oy.year }}</a></li>
+{% endfor %}
+</ul>
+</nav>
 <section class="latest" aria-labelledby="latest">
 <h2 id="latest">Latest results: {{ latest.year }}</h2>
 <p>{{ latest_line }}</p>
+{% if latest_hub %}
+<p><a href="{{ latest_hub }}">All {{ latest.year }} olympiad results</a></p>
+{% endif %}
 </section>
 <section aria-labelledby="by-year">
 <h2 id="by-year">Results by year</h2>
 <div class="table-wrap">
 <table class="data">
-<caption>{{ o.abbr }} results by year, {{ o.years|min }}–{{ o.years|max }}</caption>
+<caption>{{ o.short }} results by year, {{ o.years|min }}–{{ o.years|max }}</caption>
 <thead>
 <tr><th scope="col">Year</th><th scope="col" class="num">Results</th><th scope="col">1st place</th><th scope="col">School</th></tr>
 </thead>
@@ -26,5 +37,23 @@
 </table>
 </div>
 </section>
+<section aria-labelledby="related">
+<h2 id="related">Related Results</h2>
+<ul class="plain-list">
+{% for x in others %}
+<li><a href="{{ x.url }}">{{ x.short }} results</a></li>
+{% endfor %}
+{% for b in boards %}
+<li><a href="{{ b.url }}">{% if b.year %}{{ b.year }} Canadian Olympiad Leaderboard{% else %}Overall Canadian Olympiad Leaderboard{% endif %}</a></li>
+{% endfor %}
+<li><a href="/results/">Canadian olympiad results by year</a></li>
+</ul>
+</section>
+{% if official %}
+<section class="source" aria-labelledby="source">
+<h2 id="source">Source</h2>
+<p>Official results: {{ official }}</p>
+</section>
+{% endif %}
 </article>
 {% endblock %}

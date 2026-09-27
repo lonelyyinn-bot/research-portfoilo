@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+<header class="page-header">
+<h1>{{ page.h1 }}</h1>
+<p class="lead">{{ intro }}</p>
+<nav class="pager" aria-label="Years">
+{% if prev_year %}
+<a href="/results/{{ prev_year }}/" rel="prev">‹ {{ prev_year }}</a>
+{% else %}
+<span>‹ No earlier year</span>
+{% endif %}
+<a href="/results/">All years</a>
+{% if next_year %}
+<a href="/results/{{ next_year }}/" rel="next">{{ next_year }} ›</a>
+{% else %}
+<span>No later year ›</span>
+{% endif %}
+</nav>
+</header>
+<section aria-labelledby="olympiads">
+<h2 id="olympiads">{{ year }} olympiad results</h2>
+<div class="table-wrap">
+<table class="data">
+<caption>{{ year }} Canadian olympiad results</caption>
+<thead>
+<tr><th scope="col">Olympiad</th><th scope="col" class="num">Results</th><th scope="col">1st place</th><th scope="col">School</th></tr>
+</thead>
+<tbody>
+{% for oy, winners, schools in rows %}
+<tr><td><a href="{{ oy.url }}">{{ oy.olympiad.short }} {{ year }} Results</a></td><td class="num">{{ oy.results|length }}</td><td class="name">{{ winners }}</td><td class="school">{{ schools }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% if top %}
+<section aria-labelledby="top">
+<h2 id="top">Top {{ year }} results</h2>
+{% for oy, items in top %}
+<h3><a href="{{ oy.url }}">{{ oy.olympiad.short }} {{ year }}</a></h3>
+<ul class="plain-list">
+{% for item in items %}
+<li>{{ item }}</li>
+{% endfor %}
+</ul>
+{% endfor %}
+</section>
+{% endif %}
+{% if board %}
+<section aria-labelledby="leaderboard">
+<h2 id="leaderboard">{{ year }} leaderboard</h2>
+{% if board_line %}
+<p>{{ board_line }}</p>
+{% endif %}
+<ul class="inline-list">
+<li><a href="{{ board.url }}">{{ year }} Canadian Olympiad Leaderboard</a></li>
+{% if school_board %}
+<li><a href="{{ school_board.url }}">{{ year }} School Leaderboard</a></li>
+{% endif %}
+</ul>
+</section>
+{% endif %}
+<section aria-labelledby="schools">
+<h2 id="schools">Schools with {{ year }} results</h2>
+<ul class="inline-list">
+{% for s, count in schools %}
+<li><a href="{{ s.url }}">{{ s.name }}</a> ({{ count }})</li>
+{% endfor %}
+</ul>
+</section>
+<section aria-labelledby="related">
+<h2 id="related">Related Results</h2>
+<ul class="plain-list">
+{% for o in olympiads %}
+<li><a href="{{ o.url }}">All {{ o.short }} results</a></li>
+{% endfor %}
+<li><a href="/results/">Canadian olympiad results by year</a></li>
+</ul>
+</section>
+</article>
+{% endblock %}

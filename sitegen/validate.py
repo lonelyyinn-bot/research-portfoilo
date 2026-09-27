@@ -6,15 +6,15 @@ so it verifies what visitors and crawlers actually receive.
 
 import json
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from html.parser import HTMLParser
-from pathlib import Path
 
 from . import seo
-from .text import fold, ordinal
+from .text import ordinal
 
 HIDING_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d])|"
-                          r"font-size\s*:\s*0(?![.\d])|text-indent\s*:\s*-\d", re.I)
+                          r"font-size\s*:\s*0(?![.\d])|text-indent\s*:\s*-\d|"
+                          r"(?:left|top|right)\s*:\s*-\d{3,}|clip\s*:\s*rect\(\s*0", re.I)
 
 
 class PageParser(HTMLParser):
@@ -35,7 +35,11 @@ class PageParser(HTMLParser):
         self.scripts = []          # (src, type)
         self.hidden = []           # (tag, attrs) that hide content
         self.tables = []           # list of tables: list of rows: list of cells
+        self.table_parts = []      # per table: set of "caption", "thead", "tbody"
         self.breadcrumbs = []      # (text, href or None)
+        self.nofollow = []         # hrefs of links with rel="nofollow"
+        self.head_links = []       # (rel, href) of <link> elements
+        self.brand = None          # text of the header brand link
         self._stack = []
         self._capture = None
         self._buf = []
@@ -68,8 +72,10 @@ class PageParser(HTMLParser):
             key = a.get("name") or a.get("property")
             if key:
                 self.meta[key] = a.get("content", "")
-        elif tag == "link" and a.get("rel") == "canonical":
-            self.canonical = a.get("href")
+        elif tag == "link":
+            self.head_links.append((a.get("rel"), a.get("href")))
+            if a.get("rel") == "canonical":
+                self.canonical = a.get("href")
         elif tag == "script":
             self.scripts.append((a.get("src"), a.get("type")))
             if a.get("type") == "application/ld+json":
@@ -84,8 +90,15 @@ class PageParser(HTMLParser):
             self.h2.append("")
         elif tag == "a":
             self._anchor = [a.get("href"), []]
+            if "nofollow" in (a.get("rel") or "").split():
+                self.nofollow.append(a.get("href"))
+            if "brand" in (a.get("class") or "").split():
+                self._brand = True
         elif tag == "table":
             self.tables.append([])
+            self.table_parts.append(set())
+        elif tag in ("caption", "thead", "tbody") and self.table_parts:
+            self.table_parts[-1].add(tag)
         elif tag == "tr" and self.tables:
             self.tables[-1].append([])
         elif tag in ("td", "th") and self.tables and self.tables[-1]:
@@ -123,6 +136,9 @@ class PageParser(HTMLParser):
             href, parts = self._anchor
             text = " ".join("".join(parts).split())
             self.links.append((href, text))
+            if getattr(self, "_brand", False):
+                self.brand = text
+                self._brand = False
             if self._cell is not None:
                 self._cell["links"].append((href, text))
             if self._crumb is not None:
@@ -187,6 +203,37 @@ class Audit:
         return [c for c in self.checks if not c[1]]
 
 
+
+
+# Phrases that must never appear in visible text: the site shows the results
+# only, without disclaimers or notes about the source file.
+DISCLAIMER_PHRASES = ["source workbook", "as recorded in the", "not affiliated", "disclaimer",
+                      "not an official", "listed alphabetically"]
+FORBIDDEN_TYPES = {"ProfilePage", "Review", "AggregateRating", "FAQPage"}
+
+
+def _types(data):
+    """Every @type in a JSON-LD object, nested ones included."""
+    found = []
+    if isinstance(data, dict):
+        kind = data.get("@type")
+        if kind:
+            found.extend(kind if isinstance(kind, list) else [kind])
+        for value in data.values():
+            found.extend(_types(value))
+    elif isinstance(data, list):
+        for value in data:
+            found.extend(_types(value))
+    return found
+
+
+def title_core(title):
+    """The part of a title that names the page ('Craig Vishwesh', 'Students A–Z')."""
+    for sep in (" | ", " — ", ": "):
+        title = title.split(sep)[0]
+    return title
+
+
 def validate(builder, model, cfg, aliases):
     out = builder.out
     site = builder.site_url
@@ -238,19 +285,28 @@ def validate(builder, model, cfg, aliases):
                 "OpenGraph/Twitter tags, one H1 and matching BreadcrumbList JSON-LD",
                 not problems, "; ".join(problems[:20]))
 
-    # 2. Uniqueness ---------------------------------------------------------------
+    # 2. Uniqueness, length and relevance of titles and descriptions --------------
     for label, getter in (("title", lambda d: d.title), ("meta description", lambda d: d.meta.get("description")),
                           ("canonical URL", lambda d: d.canonical)):
         counts = Counter(getter(parsed[p.path]) for p in indexable)
         dupes = [v for v, c in counts.items() if c > 1]
         audit.check(f"No two pages share a {label}", not dupes, "; ".join(map(str, dupes[:10])))
+    long_titles = [f"{p.path} ({len(parsed[p.path].title)})" for p in indexable if len(parsed[p.path].title) > 100]
+    audit.check("No title is longer than 100 characters", not long_titles, "; ".join(long_titles[:10]))
+    def matches(doc):
+        title, text = doc.title.casefold(), doc.visible_text.casefold()
+        return title_core(doc.title).casefold() in text or any(h.casefold() in title for h in doc.h1)
+    mismatched = [p.path for p in indexable if not matches(parsed[p.path])]
+    audit.check("Every title names something shown on its page (title matches content)", not mismatched,
+                "; ".join(mismatched[:10]))
 
     # 3. Links --------------------------------------------------------------------
     ids_by_path = {page.path: parsed[page.path].ids for page in pages}
-    broken, query_links, external = [], [], Counter()
-    asset_paths = {url for url in builder.assets.values()} | {"/favicon.svg"}
+    broken, query_links, external, nofollow = [], [], Counter(), []
+    asset_paths = {url for url in builder.assets.values()}
     for page in pages:
         doc = parsed[page.path]
+        nofollow.extend(f"{page.path}: {href}" for href in doc.nofollow)
         for href, _ in doc.links:
             if not href:
                 broken.append(f"{page.path}: empty href")
@@ -273,53 +329,82 @@ def validate(builder, model, cfg, aliases):
     audit.check("No broken internal links or anchors", not broken, "; ".join(broken[:20]))
     audit.check("No query-string links (no duplicate query-string pages)", not query_links,
                 "; ".join(query_links[:10]))
+    audit.check("External links are plain links (no nofollow)", not nofollow, "; ".join(nofollow[:10]))
 
-    # 4. Sitemap and robots ----------------------------------------------------
-    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
-    locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
+    # 4. Sitemaps and robots -----------------------------------------------------
+    index = (out / "sitemap.xml").read_text(encoding="utf-8")
+    children = re.findall(r"<loc>(.*?)</loc>", index)
+    locs = []
+    for child in children:
+        path = out / child[len(site):].lstrip("/")
+        locs.extend(re.findall(r"<loc>(.*?)</loc>", path.read_text(encoding="utf-8")) if path.exists() else [])
     expected_locs = {absolute(p.path) for p in indexable}
-    audit.check("sitemap.xml lists exactly the indexable pages",
+    audit.check("sitemap.xml is a sitemap index of the static, results, people and schools sitemaps",
+                "<sitemapindex" in index and children == [absolute(f"/sitemap-{n}.xml") for n in
+                                                         ("static", "results", "people", "schools")])
+    audit.check("The sitemaps list exactly the indexable pages, once each",
                 set(locs) == expected_locs and len(locs) == len(set(locs)),
                 f"{len(locs)} URLs; missing {sorted(expected_locs - set(locs))[:5]}; "
                 f"extra {sorted(set(locs) - expected_locs)[:5]}")
-    audit.check("sitemap.xml has no priority/changefreq values", "<priority>" not in sitemap and
-                "<changefreq>" not in sitemap)
+    all_maps = index + "".join((out / c[len(site):].lstrip("/")).read_text(encoding="utf-8") for c in children
+                               if (out / c[len(site):].lstrip("/")).exists())
+    audit.check("Sitemaps have no priority/changefreq values", "<priority>" not in all_maps and
+                "<changefreq>" not in all_maps)
     robots = (out / "robots.txt").read_text(encoding="utf-8")
     audit.check("robots.txt allows crawling and points to the sitemap",
                 f"Sitemap: {absolute('/sitemap.xml')}" in robots and "Disallow: /\n" not in robots)
     for key in cfg.KEY_PAGES:
         page = next((p for p in pages if p.path == key), None)
-        audit.check(f"Key page {key} exists, is indexable and is in sitemap.xml",
+        audit.check(f"Key page {key} exists, is indexable and is in the sitemaps",
                     page and page.indexable and absolute(key) in locs)
     not_found = parsed.get("/404.html")
-    audit.check("404.html exists, is noindex and is not in the sitemap",
+    audit.check("404.html exists, is noindex and is not in the sitemaps",
                 not_found and not_found.meta.get("robots", "").startswith("noindex")
                 and absolute("/404.html") not in locs)
 
-    # 5. Hidden content and JavaScript -------------------------------------------
+    # 5. Hidden content, disclaimers and JavaScript --------------------------------
     hidden = [f"{p.path}: <{t}>" for p in pages for t, _ in parsed[p.path].hidden]
     audit.check("No hidden elements or inline hiding styles in any page", not hidden, "; ".join(hidden[:10]))
     css = "".join((out / url.lstrip("/")).read_text(encoding="utf-8")
                   for url in builder.assets.values() if url.endswith(".css"))
     audit.check("Stylesheet has no content-hiding rules", not HIDING_STYLE.search(css))
+    disclaimers = [f"{p.path}: “{phrase}”" for p in pages for phrase in DISCLAIMER_PHRASES
+                   if phrase in parsed[p.path].visible_text.casefold()]
+    audit.check("No disclaimers or notes about the source file in visible text", not disclaimers,
+                "; ".join(disclaimers[:10]))
     bad_scripts = [f"{p.path}: {src or type_}" for p in pages for src, type_ in parsed[p.path].scripts
                    if not (type_ == "application/ld+json" or (src and src == builder.assets["search.js"]))]
     audit.check("Only JSON-LD and the deferred search script are used (no inline JavaScript)",
                 not bad_scripts, "; ".join(bad_scripts[:10]))
     table_problems = []
     for page in pages:
-        if page.kind == "year":
+        if page.kind in ("year", "person", "school"):
             rows = [r for r in parsed[page.path].tables[0] if r and r[0]["tag"] == "td"]
-            if len(rows) != len(page.entity.results):
-                table_problems.append(page.path)
-        elif page.kind == "person":
-            rows = [r for r in parsed[page.path].tables[0] if r and r[0]["tag"] == "td"]
-            if len(rows) != len(page.entity.results):
+            expected = page.entity.results
+            if len(rows) != len(expected):
                 table_problems.append(page.path)
     audit.check("Results tables are complete in the static HTML (no JavaScript needed)",
                 not table_problems, "; ".join(table_problems[:10]))
 
-    # 6. Every name and school in tables is linked -------------------------------
+    # 6. Workbook order and values ---------------------------------------------------
+    order_problems = []
+    for page in pages:
+        if page.kind != "year":
+            continue
+        oy = page.entity
+        rows = [r for r in parsed[page.path].tables[0] if r and r[0]["tag"] == "td"]
+        shown = [(row[0]["text"], row[1]["text"], row[2]["text"], row[3]["text"]) for row in rows]
+        recorded = [(str(r.rank), r.name, r.school_text, r.award)
+                    for r in sorted(oy.results, key=lambda r: r.raw.row)]
+        if shown != recorded:
+            order_problems.append(page.path)
+    audit.check("Every results table shows the workbook's rows in the workbook's order, with ranks, names, "
+                "schools and awards exactly as recorded", not order_problems, "; ".join(order_problems[:10]))
+    semantic = [f"{p.path} (table {i + 1})" for p in pages for i, parts in enumerate(parsed[p.path].table_parts)
+                if parts != {"caption", "thead", "tbody"}]
+    audit.check("Every table has a caption, thead and tbody", not semantic, "; ".join(semantic[:10]))
+
+    # 7. Every name and school in tables is linked -------------------------------
     unlinked = []
     placeholders_people = set(aliases.NON_PERSON_NAMES)
     placeholders_schools = set(aliases.NON_SCHOOL_VALUES) | {"—"}
@@ -335,38 +420,130 @@ def validate(builder, model, cfg, aliases):
     audit.check("Every person name and school in every table links to its profile",
                 not unlinked, "; ".join(unlinked[:10]))
 
-    # 7. Redirect aliases ---------------------------------------------------------
+    # 8. Site name, header, tabs, favicons, structured data ----------------------------
+    brand = getattr(cfg, "BRAND_TEXT", cfg.SITE_NAME)
+    bad_brand = [p.path for p in pages if parsed[p.path].brand != brand]
+    audit.check(f"Every page shows “{brand}” as the site title in the header", not bad_brand,
+                "; ".join(bad_brand[:10]))
+    bad_name = [p.path for p in pages if parsed[p.path].meta.get("og:site_name") != cfg.SITE_NAME]
+    audit.check(f"og:site_name is “{cfg.SITE_NAME}” on every page", not bad_name, "; ".join(bad_name[:10]))
+    tabs = [(label, url) for _, label, url in builder.nav]
+    top_board = max((b.year for b in model.boards if b.year), default=None)
+    wanted = [(f"Top Students {top_board}", f"/leaderboard/{top_board}/"),
+              (f"Top Schools {top_board}", f"/leaderboard/{top_board}/schools/")] if top_board else []
+    missing_tabs = [p.path for p in pages if not all((url, label) in parsed[p.path].links for label, url in tabs)]
+    audit.check(f"Every page has the tabs {', '.join(label for label, _ in tabs)}",
+                all(t in tabs for t in wanted) and not missing_tabs, "; ".join(missing_tabs[:10]))
+    home = parsed["/"]
+    website = [d for d in home.jsonld if d.get("@type") == "WebSite"]
+    alternate = list(getattr(cfg, "SITE_ALTERNATE_NAMES", []))
+    audit.check(f"Home page WebSite JSON-LD names the site “{cfg.SITE_NAME}” (alternate name "
+                f"{', '.join(alternate) or 'none'})",
+                len(website) == 1 and website[0].get("name") == cfg.SITE_NAME
+                and website[0].get("url") == absolute("/")
+                and (not alternate or website[0].get("alternateName") in (alternate[0], alternate)))
+    forbidden = [f"{p.path}: {t}" for p in pages for d in parsed[p.path].jsonld for t in _types(d)
+                 if t in FORBIDDEN_TYPES]
+    audit.check("No ProfilePage, Review, AggregateRating or FAQPage structured data", not forbidden,
+                "; ".join(forbidden[:10]))
+    icons = {("icon", "/favicon.ico"), ("icon", "/favicon.svg"), ("apple-touch-icon", "/apple-touch-icon.png")}
+    no_icons = [p.path for p in pages if not icons <= set(parsed[p.path].head_links)]
+    audit.check("Every page links the favicon (ICO, SVG) and Apple touch icon, and the files exist",
+                not no_icons and all((out / href.lstrip("/")).is_file() for _, href in icons),
+                "; ".join(no_icons[:10]))
+
+    # 9. Official results links, year navigation and year hubs ----------------------
+    missing_official = []
+    for o in model.olympiads:
+        if not o.official_url:
+            continue
+        for path in [o.url] + [oy.url for oy in o.year_pages] + ["/"]:
+            if o.official_url not in [h for h, _ in parsed[path].links]:
+                missing_official.append(f"{path}: {o.abbr}")
+    audit.check("The home page, every olympiad page and every olympiad year page link to the olympiad's "
+                "official results page", not missing_official, "; ".join(missing_official[:10]))
+    nav_problems = []
+    for o in model.olympiads:
+        landing = {h for h, _ in parsed[o.url].links}
+        nav_problems += [f"{o.url} -> {oy.year}" for oy in o.year_pages if oy.url not in landing]
+        for oy in o.year_pages:
+            links = {h for h, _ in parsed[oy.url].links}
+            nav_problems += [f"{oy.url} -> {x.year}" for x in o.year_pages if x is not oy and x.url not in links]
+    audit.check("Every olympiad page links to all of its years, and every year page links to every other year",
+                not nav_problems, "; ".join(nav_problems[:10]))
+    hub_problems = []
+    results_links = {h for h, _ in parsed["/results/"].links}
+    for year, year_pages in builder.year_pages.items():
+        target = builder.year_url(year)
+        if target not in results_links:
+            hub_problems.append(f"/results/ -> {year}")
+        hub = builder.hub_url(year)
+        if not hub:
+            continue
+        links = {h for h, _ in parsed[hub].links}
+        hub_problems += [f"{hub} -> {oy.url}" for oy in year_pages if oy.url not in links]
+        hub_problems += [f"{oy.url} -> {hub}" for oy in year_pages if hub not in {h for h, _ in parsed[oy.url].links}]
+        board = model.board("people", year)
+        if board and board.url not in links:
+            hub_problems.append(f"{hub} -> {board.url}")
+    audit.check(f"/results/ links every year; each of the {len(builder.hubs)} year pages links to all of that "
+                "year's olympiad results (and leaderboard) and is linked back from them", not hub_problems,
+                "; ".join(hub_problems[:10]))
+    hub_2026 = parsed.get("/results/2026/")
+    if hub_2026:
+        audit.check("/results/2026/ title and H1 are exactly as specified",
+                    hub_2026.title == "Canadian Olympiad Results 2026 — CMO, CPhO, CCO, CBO, CEO & CAAO"
+                    and hub_2026.h1 == ["Canadian Olympiad Results 2026"])
+
+    # 10. Redirect aliases ---------------------------------------------------------
     redirects = (out / "_redirects").read_text(encoding="utf-8")
     alias_problems = []
-    for source, target, _ in builder.rules:
+    for source, target, prefix in builder.rules:
         if (out / source.lstrip("/") / "index.html").exists():
             alias_problems.append(f"page generated at alias {source}")
         if f"{source} {target} 301" not in redirects:
             alias_problems.append(f"no 301 rule for {source}")
+        if prefix and f"{source}* {target}:splat 301" not in redirects:
+            alias_problems.append(f"no prefix rule for {source}*")
     for alias in ("/olympiads/cpho/2026/", "/olympiads/cap-prize-exam/2026/",
-                  "/olympiads/cap-high-school-prize-exam/2026/", "/canadian-physics-olympiad-2026/"):
+                  "/olympiads/cap-high-school-prize-exam/2026/", "/canadian-physics-olympiad-2026/",
+                  "/students/craig-vishwesh/", "/people/c-vishwesh/", "/people/craig-vishwesh-2/"):
         if (out / alias.lstrip("/") / "index.html").exists():
             alias_problems.append(f"duplicate page at {alias}")
-    audit.check("Alias URLs are 301 redirects, not duplicate indexable pages", not alias_problems,
-                "; ".join(alias_problems))
+    if "/students/* /people/:splat 301" not in redirects:
+        alias_problems.append("no /students/* -> /people/:splat rule")
+    audit.check("Alias URLs are 301 redirects, not duplicate indexable pages (incl. /students/* -> /people/*)",
+                not alias_problems, "; ".join(alias_problems))
 
-    # 8. Priority students ---------------------------------------------------------
+    # 11. Priority students ---------------------------------------------------------
     priority_rows = _priority_checks(audit, builder, model, cfg, parsed, absolute)
 
-    # 9. CPhO 2026 / Craig specifics ---------------------------------------------
+    # 12. CPhO 2026 / Craig specifics ---------------------------------------------
     specifics = _specific_checks(audit, builder, model, cfg, parsed, absolute)
 
-    # 10. Overall-leaderboard top N get Craig's treatment ------------------------
+    # 13. Overall-leaderboard top N ----------------------------------------------------
     specifics["featured"] = _featured_checks(audit, builder, model, cfg, parsed, absolute)
 
-    # 11. Every student and every school: one page each, same pattern ----------------
+    # 14. Every student and every school: one page each, same pattern ----------------
     specifics["everyone"] = _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute)
 
-    return audit, priority_rows, specifics, dict(external=external)
+    specifics["title_lengths"] = Counter(
+        "≤ 60" if len(parsed[p.path].title) <= 60 else "61–70" if len(parsed[p.path].title) <= 70
+        else "71–80" if len(parsed[p.path].title) <= 80 else "81–100" for p in indexable)
+    return audit, priority_rows, specifics, dict(external=external, parsed=parsed, locs=locs)
 
 
 def _profile_links_back(doc, url):
     return any(href == url for href, _ in doc.links)
+
+
+def _person_entity(doc):
+    """The Person main entity of a profile's WebPage JSON-LD (or None)."""
+    pages = [d for d in doc.jsonld if d.get("@type") == "WebPage"]
+    if len(pages) != 1:
+        return None, None
+    entity = pages[0].get("mainEntity")
+    return pages[0], entity if isinstance(entity, dict) and entity.get("@type") == "Person" else None
 
 
 def _priority_checks(audit, builder, model, cfg, parsed, absolute):
@@ -379,31 +556,31 @@ def _priority_checks(audit, builder, model, cfg, parsed, absolute):
         year_doc = parsed[oy.url]
         results_url_links = [href for href, _ in year_doc.links]
         text = doc.visible_text
-        person_ld = [d for d in doc.jsonld if d.get("@type") == "Person"]
+        page_ld, entity = _person_entity(doc)
         ld_ok = False
-        if len(person_ld) == 1:
-            ld = person_ld[0]
-            aff = ld.get("affiliation", [])
+        if entity:
+            aff = entity.get("affiliation", [])
             aff = [aff] if isinstance(aff, dict) else aff
             visible_schools = {(t, absolute(h)) for h, t in doc.links}
-            ld_ok = (ld.get("name") == doc.h1[0] and ld.get("url") == doc.canonical and
+            ld_ok = (entity.get("name") == doc.h1[0] and page_ld.get("url") == doc.canonical and
+                     page_ld.get("name") == f"{person.name} — Canadian Olympiad Results" and
                      all((a["name"], a["url"]) in visible_schools for a in aff) and
-                     set(ld) <= {"@context", "@type", "name", "url", "affiliation"})
+                     set(entity) <= {"@type", "name", "affiliation"})
         same_name_pages = [p for p in model.people if p.name == person.name]
         checks = {
             "one canonical URL": len({p.url for p in same_name_pages if primary in p.results}) == 1
                                  and doc.canonical == absolute(person.url),
             "name in title": person.name in doc.title,
-            "2026 olympiad in title/description": (primary.olympiad.short in doc.title
-                                                   or primary.olympiad.abbr in doc.title
-                                                   or primary.olympiad.name in doc.meta.get("description", "")),
+            "olympiad in title/description": (primary.olympiad.short in doc.title
+                                              or primary.olympiad.abbr in doc.title
+                                              or primary.olympiad.name in doc.meta.get("description", "")),
             "rank/award accurate": (seo.placement_award(primary).lower() in text.lower() and
                                     (primary.is_hm or ordinal_in(primary, text))),
             "school accurate": (primary.school is None or primary.school.name in text),
             "achievement visible": f"{primary.year}" in text and primary.olympiad.short in text,
             "results page links to profile": person.url in results_url_links,
             "profile links back to results page": _profile_links_back(doc, oy.url),
-            "JSON-LD matches visible content": ld_ok,
+            "WebPage/Person JSON-LD matches visible content": ld_ok,
             "no hidden text": not doc.hidden,
         }
         failed = [k for k, v in checks.items() if not v]
@@ -441,6 +618,9 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
     audit.check(f"Every school has exactly one page ({len(model.schools)} schools, {len(school_pages)} pages)",
                 school_pages == {s.url for s in model.schools} and not no_school,
                 f"results without a school page: {len(no_school)}")
+    ids = [e.id for e in model.people + model.schools]
+    audit.check("Every student and school has a unique stable ID (data/entity_ids.json)",
+                all(ids) and len(ids) == len(set(ids)))
     info["unnamed_results"] = sum(1 for r in model.results if r.name in aliases.NON_PERSON_NAMES)
     info["schoolless_results"] = sum(1 for r in model.results if r.school_text in aliases.NON_SCHOOL_VALUES)
 
@@ -454,14 +634,14 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
             code, year = cfg.FEATURED_RESULTS[person.slug]
             r = next((x for x in person.results if (x.olympiad.code, x.year) == (code, year)), r)
         description = doc.meta.get("description", "")
-        person_ld = [d for d in doc.jsonld if d.get("@type") == "Person"]
-        aff = person_ld[0].get("affiliation", []) if person_ld else []
+        page_ld, entity = _person_entity(doc)
+        aff = entity.get("affiliation", []) if entity else []
         aff = [aff] if isinstance(aff, dict) else aff
         visible = {(t, absolute(h)) for h, t in doc.links}
         checks = {
             "title": (doc.title == overrides.get("title", seo.person_title(person))
                       and doc.title.startswith(f"{person.name} — ")
-                      and seo.title_token(person.headline) in doc.title),
+                      and doc.title.endswith(seo.SITE_SUFFIX)),
             "description": (description == overrides.get("description", seo.person_description(person))
                             and description.startswith(f"{person.name} olympiad results. {person.name}")),
             "H1": doc.h1 == [person.name],
@@ -472,9 +652,10 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
             "links to school page": r.school is None or r.school.url in hrefs[person.url],
             "results page links back": person.url in hrefs[r.oy.url],
             "school page links back": r.school is None or person.url in hrefs[r.school.url],
-            "Person JSON-LD": (len(person_ld) == 1 and person_ld[0].get("name") == person.name
-                               and person_ld[0].get("url") == absolute(person.url)
-                               and all((a["name"], a["url"]) in visible for a in aff)),
+            "WebPage/Person JSON-LD": (entity is not None and entity.get("name") == person.name
+                                       and page_ld.get("url") == absolute(person.url)
+                                       and all((a["name"], a["url"]) in visible for a in aff)),
+            "Related Results": "Related Results" in doc.h2,
         }
         failed = [k for k, v in checks.items() if not v]
         if failed:
@@ -490,10 +671,13 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
         r = school.headline
         heading, sentence = seo.school_featured(school)
         checks = {
-            "title": doc.title == seo.school_title(school) and seo.title_token(r) in doc.title,
+            "title": doc.title == seo.school_title(school),
             "description": (doc.meta.get("description") == seo.school_description(school)
                             and doc.meta.get("description", "").startswith(f"{school.name} olympiad results.")),
-            "H1": doc.h1 == [school.name],
+            "H1": doc.h1 == [seo.school_h1(school)],
+            "intro": seo.school_intro(school) in text,
+            "facts": all(f"{label}:" in text for label in ("Archive entries", "Students", "Years represented",
+                                                           "Competitions represented")),
             "highlight": seo.school_highlight(school) in text,
             "featured section": heading in doc.h2 and sentence.text in text,
             "links to top result": r.oy.url in hrefs[school.url],
@@ -503,15 +687,19 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
         failed = [k for k, v in checks.items() if not v]
         if failed:
             problems.append(f"{school.url}: {', '.join(failed)}")
-    audit.check(f"All {len(model.schools)} school pages follow the same pattern (title, description, highlight, "
-                "featured section, links to every student and back)", not problems, "; ".join(problems[:15]))
+    audit.check(f"All {len(model.schools)} school pages follow the same pattern (“<School> Olympiad Results” "
+                "title and H1, intro, entries, years and competitions, featured result, links to every student "
+                "and back)", not problems, "; ".join(problems[:15]))
     return info
 
 
 def _featured_checks(audit, builder, model, cfg, parsed, absolute):
     """Every overall-leaderboard top-N student gets Craig Vishwesh's treatment."""
     rows, problems = [], []
-    sitemap = (builder.out / "sitemap.xml").read_text(encoding="utf-8")
+    locs = set()
+    for name in ("people",):
+        text = (builder.out / f"sitemap-{name}.xml").read_text(encoding="utf-8")
+        locs |= set(re.findall(r"<loc>(.*?)</loc>", text))
     home_links = {href for href, _ in parsed["/"].links}
     board_links = [href for href, _ in parsed["/leaderboard/"].links]
     for person in model.featured_people:
@@ -526,9 +714,9 @@ def _featured_checks(audit, builder, model, cfg, parsed, absolute):
         year_links = {href for href, _ in parsed[r.oy.url].links}
         checks = {
             "one canonical URL in sitemap": (doc.canonical == absolute(person.url)
-                                             and sitemap.count(f"<loc>{absolute(person.url)}</loc>") == 1),
+                                             and absolute(person.url) in locs),
             "title pattern": (doc.title == title and doc.title.startswith(f"{person.name} — ")
-                              and seo.title_token(r) in doc.title and doc.title.endswith(" | Olympiad Results")),
+                              and doc.title.endswith(seo.SITE_SUFFIX)),
             "description pattern": (description.startswith(f"{person.name} olympiad results. {person.name}")
                                     and f"{r.year} {r.olympiad.name}" in description
                                     and description.endswith("complete Canadian olympiad results.")),
@@ -580,9 +768,17 @@ def _specific_checks(audit, builder, model, cfg, parsed, absolute):
                 doc.meta.get("og:title") == "Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st"
                 and doc.meta.get("twitter:title") == doc.meta.get("og:title"))
     opening = ("Craig Vishwesh of Unionville High School placed 1st in the 2026 Canadian Physics Olympiad / "
-               "CAP High School Prize Exam. Lucas Guo placed 2nd and Nick Kamali placed 3rd. The complete 2026 "
-               "national results are listed below.")
-    audit.check("CPhO 2026 visible opening copy is exactly as specified", opening in doc.visible_text)
+               "CAP High School Prize Exam. The complete 2026 national results are listed below.")
+    lead = doc.visible_text.split("Canadian Physics Olympiad 2026 Results", 1)[-1].strip()
+    audit.check("CPhO 2026 visible opening copy is exactly as specified, directly under the H1",
+                lead.startswith(opening))
+    types = [d.get("@type") for d in doc.jsonld]
+    audit.check("CPhO 2026 structured data is WebPage, BreadcrumbList and an ItemList of the visible table",
+                sorted(types) == ["BreadcrumbList", "ItemList", "WebPage"])
+    source = [(h, t) for h, t in doc.links if h == cpho.official_url]
+    audit.check("CPhO 2026 has a visible Source section linking “UBC CAP High School Prize Exam results”",
+                "Source" in doc.h2 and ("https://outreach.phas.ubc.ca/exams-and-competitions/cap-high-school-prize-"
+                                        "exam/cap-english/", "UBC CAP High School Prize Exam results") in source)
     top10 = oy.top(10)
     top_urls = [r.person.url for r in top10]
     links = [href for href, _ in doc.links]
@@ -604,16 +800,25 @@ def _specific_checks(audit, builder, model, cfg, parsed, absolute):
     ld_rows = [(i["position"], i["name"], i.get("url")) for i in itemlists[0]["itemListElement"]] if itemlists else []
     audit.check("CPhO 2026 ItemList JSON-LD matches the visible table exactly", ld_rows == visible,
                 f"{len(ld_rows)} items")
-    phrases = {phrase: phrase in doc.visible_text or phrase in doc.title for phrase in cfg.CPHO_2026_PHRASES}
+    haystack = (doc.visible_text + " " + doc.title).casefold()
+    words = set(re.findall(r"[\w/]+", haystack))
+    phrases = {phrase: (all(w in words for w in re.findall(r"[\w/]+", phrase.casefold())),
+                        phrase.casefold() in haystack) for phrase in cfg.CPHO_2026_PHRASES}
     info["phrases"] = phrases
-    audit.check("CPhO 2026 page includes the requested phrases in visible text", all(phrases.values()),
-                ", ".join(p for p, ok in phrases.items() if not ok))
+    audit.check("CPhO 2026 page covers every listed search (all its words on the page, without repetition)",
+                all(covered for covered, _ in phrases.values()),
+                ", ".join(p for p, (ok, _) in phrases.items() if not ok))
+    others = [x.years[2026].url for x in model.olympiads if x is not cpho and 2026 in x.years]
+    audit.check("CPhO 2026 “Related Results” links the other 2026 olympiad results",
+                "Related Results" in doc.h2 and all(u in links for u in others))
 
     index_doc = parsed[cpho.url]
     idx = cfg.PAGE_OVERRIDES[cpho.url]
-    audit.check("CPhO index page title, H1 and intro are exactly as specified",
+    audit.check("CPhO archive page title, H1 and intro are exactly as specified",
                 index_doc.title == idx["title"] and index_doc.h1 == ["Canadian Physics Olympiad Results"]
                 and idx["intro"] in index_doc.visible_text)
+    audit.check("CPhO archive links “Canadian Physics Olympiad 2026 Results” as its latest year",
+                (oy.url, "Canadian Physics Olympiad 2026 Results") in index_doc.links)
     missing_years = [y for y in cpho.years if cpho.years[y].url not in [h for h, _ in index_doc.links]]
     audit.check("CPhO index links to every CPhO/CAP year", not missing_years, str(missing_years))
 
@@ -648,158 +853,48 @@ def _specific_checks(audit, builder, model, cfg, parsed, absolute):
     audit.check("Craig Vishwesh's page shows all of his workbook results",
                 len([r for r in cdoc.tables[0] if r and r[0]["tag"] == "td"]) == len(craig.results)
                 == len([r for r in model.results if r.name == "Craig Vishwesh"]))
+    same = [p.path for p in builder.pages if p.path != craig.url and "vishwesh" in p.path]
+    audit.check("Craig Vishwesh has one canonical page, /people/craig-vishwesh/ (no other Vishwesh URLs)",
+                not same, ", ".join(same))
+    head = text.split("Results Craig Vishwesh:", 1)[0]
+    audit.check("Craig Vishwesh's page states the 2026 CPhO result near the top, before the results table",
+                sentence in head)
+    variants = sorted({v for p in builder.pages for v in re.findall(r"\bC(?:raig)?\.? ?V\.? Vishwesh\b|"
+                                                                    r"Craig-Vishwesh|Craig Vishwesh 2026",
+                                                                    parsed[p.path].visible_text)})
+    audit.check("The name is always written “Craig Vishwesh” (no variants)", not variants, ", ".join(variants))
+    doorways = [p for p in cfg.DOORWAY_PATHS if (builder.out / p.lstrip("/") / "index.html").exists()]
+    audit.check("No doorway or duplicate pages for Craig Vishwesh or CPhO 2026", not doorways, ", ".join(doorways))
+    school = model.schools_by_slug["unionville-high-school"]
+    school_doc = parsed[school.url]
+    pairs = [("CPhO 2026 → Craig Vishwesh", doc, craig.url), ("Craig Vishwesh → CPhO 2026", cdoc, oy.url),
+             ("Craig Vishwesh → Unionville High School", cdoc, school.url),
+             ("Unionville High School → Craig Vishwesh", school_doc, craig.url),
+             ("CPhO 2026 → Unionville High School", doc, school.url),
+             ("/results/2026/ → CPhO 2026", parsed["/results/2026/"], oy.url),
+             ("home page → CPhO 2026", parsed["/"], oy.url)]
+    broken = [name for name, source, target in pairs if target not in [h for h, _ in source.links]]
+    audit.check("Link pairs work: " + "; ".join(name for name, _, _ in pairs), not broken, ", ".join(broken))
+    rows = [r for r in school_doc.tables[0] if r and r[0]["tag"] == "td"]
+    craig_row = [r for r in rows if r[3]["text"] == "Craig Vishwesh" and r[1]["text"] == "Canadian Physics Olympiad"
+                 and r[0]["text"] == "2026"]
+    audit.check("Unionville High School's results table has Craig Vishwesh's 2026 CPhO result, linked to his "
+                "page and to the CPhO 2026 page",
+                len(craig_row) == 1 and (craig.url, "Craig Vishwesh") in craig_row[0][3]["links"]
+                and (oy.url, "Canadian Physics Olympiad") in craig_row[0][1]["links"])
     cluster = ["/people/craig-vishwesh/", "/schools/unionville-high-school/", cpho.url, oy.url,
-               "/leaderboard/", "/leaderboard/2026/", "/"]
+               "/results/2026/", "/leaderboard/", "/leaderboard/2026/", "/"]
     missing = [p for p in cluster if p != "/people/craig-vishwesh/" and
                "/people/craig-vishwesh/" not in [h for h, _ in parsed[p].links]]
-    audit.check("Craig Vishwesh's profile is linked from CPhO 2026, the CPhO archive, both leaderboards, "
-                "Unionville High School and the homepage", not missing, ", ".join(missing))
+    audit.check("Craig Vishwesh's profile is linked from CPhO 2026, the CPhO archive, /results/2026/, both "
+                "leaderboards, Unionville High School and the homepage", not missing, ", ".join(missing))
+    cpho_links = ["/", "/results/2026/", cpho.url, "/leaderboard/2026/", craig.url, "/schools/unionville-high-school/"]
+    missing = [p for p in cpho_links if oy.url not in [h for h, _ in parsed[p].links]]
+    audit.check("The CPhO 2026 page is linked from the homepage, /results/2026/, the CPhO archive, the 2026 "
+                "leaderboard, Craig Vishwesh's profile and Unionville High School", not missing, ", ".join(missing))
     info["cluster_anchors"] = {p: sorted({t for h, t in parsed[p].links if h == "/people/craig-vishwesh/"})
                                for p in cluster if p != "/people/craig-vishwesh/"}
     info["craig_outgoing"] = sorted({(h, t) for h, t in cdoc.links
                                      if h in (oy.url, cpho.url, "/leaderboard/", "/leaderboard/2026/",
-                                              "/schools/unionville-high-school/")})
+                                              "/schools/unionville-high-school/", "/results/2026/")})
     return info
-
-
-def write_report(path, audit, priority_rows, specifics, extra, builder, model, cfg, warnings):
-    pages = builder.pages
-    kinds = Counter(p.kind for p in pages)
-    lines = ["# SEO audit report", "",
-             f"Site URL: `{builder.site_url}` · Pages: {len(pages)} "
-             f"({sum(1 for p in pages if p.indexable)} indexable) · Checks: {len(audit.checks)} · "
-             f"Failures: {len(audit.failures)}", ""]
-    lines += ["## Pages", "", "| Kind | Pages |", "|---|---:|"]
-    for kind, count in sorted(kinds.items()):
-        lines.append(f"| {kind} | {count} |")
-    everyone = specifics.get("everyone", {})
-    if everyone:
-        lines += ["", f"Every student has one page and every school has one page. Results without a page: "
-                      f"{everyone['unnamed_results']} recorded as “Redacted for privacy” (no name) link to no "
-                      f"student; {everyone['schoolless_results']} with no school recorded (“—” or redacted) "
-                      f"link to no school. Recorded spelling variants redirect to the canonical page."]
-    lines += ["", "## Checks", "", "| Result | Check | Detail |", "|---|---|---|"]
-    for name, ok, detail in audit.checks:
-        lines.append(f"| {'PASS' if ok else '**FAIL**'} | {md(name)} | {md(detail)} |")
-    cp = specifics.get("cpho_2026")
-    if cp:
-        lines += ["", "## Canadian Physics Olympiad 2026 page", "",
-                  f"- URL: {cp['url']}", f"- Title: {cp['title']}", f"- Meta description: {cp['description']}",
-                  f"- og:title / twitter:title: {cp['og_title']}", f"- H1: {cp['h1']}", "",
-                  "Requested phrases (visible text):", ""]
-        for phrase, ok in specifics.get("phrases", {}).items():
-            lines.append(f"- {'✓' if ok else '✗'} {phrase}")
-    cr = specifics.get("craig")
-    if cr:
-        lines += ["", "## Craig Vishwesh profile", "",
-                  f"- URL: {cr['url']}", f"- Title: {cr['title']}", f"- Meta description: {cr['description']}",
-                  f"- H1: {cr['h1']}", f"- Results on page: {cr['results']}", "",
-                  "Anchor text used for links to the profile:", ""]
-        for page, anchors in specifics.get("cluster_anchors", {}).items():
-            lines.append(f"- `{page}`: {', '.join(f'“{a}”' for a in anchors) or '—'}")
-        lines += ["", "Links from the profile into the cluster:", ""]
-        for href, text in specifics.get("craig_outgoing", []):
-            lines.append(f"- “{text}” → `{href}`")
-    featured = specifics.get("featured", [])
-    if featured:
-        lines += ["", f"## Overall leaderboard top {model.featured_top_n}", "",
-                  "These students get the same profile treatment as Craig Vishwesh.", "",
-                  "| Rank | Student | Headline result | Title | Meta description | Checks |",
-                  "|---:|---|---|---|---|---|"]
-        for row in featured:
-            status = "all pass" if not row["failed"] else "FAIL: " + ", ".join(row["failed"])
-            lines.append(f"| {row['rank']} | [{md(row['name'])}]({builder.site_url}{row['url']}) | "
-                         f"{md(row['headline'])} | {md(row['title'])} | {md(row['description'])} | {md(status)} |")
-    lines += ["", "## Priority students", "",
-              "Selected automatically: every student with a result ranked 1–"
-              f"{model.priority_top_n} in a {model.priority_year} competition, plus the overall "
-              f"leaderboard top {model.featured_top_n}. The score only orders templating work and is "
-              "never shown on the site.", "",
-              "| Student | Primary result | Score | Title | Checks |", "|---|---|---:|---|---|"]
-    for row in priority_rows:
-        status = "all pass" if not row["failed"] else "FAIL: " + ", ".join(row["failed"])
-        lines.append(f"| [{md(row['name'])}]({builder.site_url}{row['url']}) | {md(row['primary'])} | {row['score']} | "
-                     f"{md(row['title'])} | {md(status)} |")
-    lines += ["", "## Redirects (301)", "", "| From | To |", "|---|---|"]
-    for source, target, prefix in builder.rules:
-        lines.append(f"| `{source}{'*' if prefix else ''}` | `{target}{':splat' if prefix else ''}` |")
-    lines += ["", "## Build warnings", ""]
-    lines += [f"- {w}" for w in warnings] or ["- none"]
-    if extra["external"]:
-        lines += ["", "## External links", ""] + [f"- {u} ({c})" for u, c in extra["external"].most_common()]
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def write_identity_report(path, model):
-    log = model.log
-    lines = ["# Identity review", "",
-             "How recorded names and schools were linked to profiles. Tables on the site always show the "
-             "recorded text; edit `aliases.py` to change any of the decisions below.", ""]
-    lines += ["## Person aliases applied", "", "| Recorded | Profile | Results |", "|---|---|---|"]
-    for raw, canonical, hits in log.person_aliases:
-        where = ", ".join(f"{r.olympiad.abbr} {r.year}" for r in hits)
-        lines.append(f"| {md(raw)} | {md(canonical)} | {where} |")
-    lines += ["", "## Person splits applied", "", "| Recorded name | Result | Separate profile |", "|---|---|---|"]
-    for raw, abbr, year, slug in log.person_splits:
-        lines.append(f"| {md(raw)} | {abbr} {year} | `/people/{slug}/` |")
-    lines += ["", "## Automatic merges (case/accent/punctuation only)", ""]
-    lines += [f"- {name}: {', '.join(variants)}" for name, variants in log.person_auto_merges + log.school_auto_merges] \
-        or ["- none"]
-    lines += ["", "## School aliases applied", "", "| Recorded | School page | Results |", "|---|---|---:|"]
-    for raw, canonical, count in log.school_aliases:
-        lines.append(f"| {md(raw)} | {md(canonical)} | {count} |")
-    lines += ["", "## Slug collisions resolved", ""]
-    lines += [f"- {kind} `{base}`: " + ", ".join(f"{name} → {slug}" for name, slug in assigned)
-              for kind, base, assigned in log.slug_collisions] or ["- none"]
-
-    lines += ["", "## For manual review", "",
-              "Names below are treated as one student (as the workbook's leaderboards do) but have "
-              "features worth checking. Add a PERSON_SPLITS entry if they are different students.", "",
-              "| Name | Results |", "|---|---|"]
-    for person in model.people:
-        schools = {r.school.key for r in person.results if r.school}
-        span = person.years[-1] - person.years[0]
-        if len(schools) > 1 or span > 4:
-            detail = "; ".join(f"{r.olympiad.abbr} {r.year} #{r.rank} {r.school_text}" for r in
-                               sorted(person.results, key=lambda r: (r.year, r.olympiad.order)))
-            lines.append(f"| {md(person.name)} (`/people/{person.slug}/`) | {md(detail)} |")
-    lines += ["", "## Similar names at the same school", "",
-              "Pairs of different recorded names that differ by one or two letters and share a school "
-              "(possible spelling variants). Add a PERSON_ALIASES entry to merge.", ""]
-    pairs = _similar_pairs(model)
-    lines += [f"- {a.name} ({', '.join(f'{r.olympiad.abbr} {r.year}' for r in a.results)}) / "
-              f"{b.name} ({', '.join(f'{r.olympiad.abbr} {r.year}' for r in b.results)}) — {school}"
-              for a, b, school in pairs] or ["- none"]
-    lines += ["", "## Build warnings", ""] + ([f"- {w}" for w in log.warnings] or ["- none"])
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _distance(a, b, limit=2):
-    if abs(len(a) - len(b)) > limit:
-        return limit + 1
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i] + [0] * len(b)
-        for j, cb in enumerate(b, 1):
-            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
-        prev = cur
-    return prev[-1]
-
-
-def _similar_pairs(model):
-    by_school = defaultdict(list)
-    for person in model.people:
-        for school in {r.school for r in person.results if r.school}:
-            by_school[school].append(person)
-    pairs = []
-    for school, people in by_school.items():
-        people = sorted(set(people), key=lambda p: p.slug)
-        for i, a in enumerate(people):
-            for b in people[i + 1:]:
-                fa, fb = fold(a.name), fold(b.name)
-                if fa.split()[:1] == fb.split()[:1] and _distance(fa, fb) <= 2:
-                    same_year = {(r.olympiad.code, r.year) for r in a.results} & \
-                                {(r.olympiad.code, r.year) for r in b.results}
-                    if not same_year:
-                        pairs.append((a, b, school.name))
-    return sorted(pairs, key=lambda t: (t[0].name, t[1].name))

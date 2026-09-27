@@ -117,6 +117,41 @@
       "permanent": true
     },
     {
+      "source": "/students/:path*",
+      "destination": "/people/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/cpho",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/cpho/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/cap-prize-exam",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/cap-prize-exam/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/cap-high-school-prize-exam",
+      "destination": "/olympiads/canadian-physics-olympiad/",
+      "permanent": true
+    },
+    {
+      "source": "/cap-high-school-prize-exam/:path*",
+      "destination": "/olympiads/canadian-physics-olympiad/:path*",
+      "permanent": true
+    },
+    {
       "source": "/people/dzurzov-aleksandar",
       "destination": "/people/aleksandar-dzurzov/",
       "permanent": true

@@ -1,0 +1,17 @@
+# Netlify configuration for canadianolympiads.ca
+#
+# Git deploys: Netlify installs Python, runs the build (which also runs every
+# check and fails the deploy if one fails) and publishes dist/.
+# Drag-and-drop deploys: upload the contents of dist/ as they are.
+#
+# Redirects (dist/_redirects: www -> apex, aliases, old URLs) and headers
+# (dist/_headers: long caching for fingerprinted assets) are written by
+# build.py, so they work for both kinds of deploy. Missing pages get
+# dist/404.html with a 404 status automatically; there is no SPA fallback.
+
+[build]
+  command = "pip install -r requirements.txt && python build.py"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.11"

@@ -25,6 +25,13 @@ RedirectMatch 301 ^/olympiads/caao/(.+)$ /olympiads/canadian-astronomy-and-astro
 RedirectMatch 301 ^/canadian-physics-olympiad-2026/?$ /olympiads/canadian-physics-olympiad/2026/
 RedirectMatch 301 ^/cpho-2026/?$ /olympiads/canadian-physics-olympiad/2026/
 RedirectMatch 301 ^/students/?$ /people/
+RedirectMatch 301 ^/students/(.+)$ /people/$1
+RedirectMatch 301 ^/cpho/?$ /olympiads/canadian-physics-olympiad/
+RedirectMatch 301 ^/cpho/(.+)$ /olympiads/canadian-physics-olympiad/$1
+RedirectMatch 301 ^/cap-prize-exam/?$ /olympiads/canadian-physics-olympiad/
+RedirectMatch 301 ^/cap-prize-exam/(.+)$ /olympiads/canadian-physics-olympiad/$1
+RedirectMatch 301 ^/cap-high-school-prize-exam/?$ /olympiads/canadian-physics-olympiad/
+RedirectMatch 301 ^/cap-high-school-prize-exam/(.+)$ /olympiads/canadian-physics-olympiad/$1
 RedirectMatch 301 ^/people/dzurzov-aleksandar/?$ /people/aleksandar-dzurzov/
 RedirectMatch 301 ^/people/zhang-barry/?$ /people/barry-zhang/
 RedirectMatch 301 ^/people/braverman-boris/?$ /people/boris-braverman/

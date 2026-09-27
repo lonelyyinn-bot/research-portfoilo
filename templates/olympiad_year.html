@@ -40,16 +40,35 @@
 {% endfor %}
 </section>
 {% endif %}
-{% if others %}
-<section aria-labelledby="same-year">
-<h2 id="same-year">Other {{ oy.year }} olympiad results</h2>
-<ul class="inline-list">
+<section aria-labelledby="related">
+<h2 id="related">Related Results</h2>
+<ul class="plain-list">
+{% if hub %}
+<li><a href="{{ hub }}">Canadian Olympiad Results {{ oy.year }}</a></li>
+{% endif %}
 {% for x in others %}
-<li><a href="{{ x.url }}">{{ x.olympiad.short }} {{ x.year }}</a></li>
+<li><a href="{{ x.url }}">{{ x.olympiad.short }} {{ x.year }} Results</a></li>
 {% endfor %}
+{% if board %}
+<li><a href="{{ board.url }}">{{ oy.year }} Canadian Olympiad Leaderboard</a></li>
+{% endif %}
+<li><a href="{{ o.url }}">All {{ o.short }} results</a></li>
 </ul>
 </section>
-{% endif %}
+<nav class="year-nav" aria-labelledby="years">
+<h2 id="years">{{ o.short }} years</h2>
+<ul class="inline-list years">
+{% for x in year_nav %}
+<li>{% if x is sameas oy %}<strong aria-current="page">{{ x.year }}</strong>{% else %}<a href="{{ x.url }}">{{ x.year }}</a>{% endif %}</li>
+{% endfor %}
+</ul>
+</nav>
 {% include "_year_pager.html" %}
+{% if official %}
+<section class="source" aria-labelledby="source">
+<h2 id="source">Source</h2>
+<p>Official results: {{ official }}</p>
+</section>
+{% endif %}
 </article>
 {% endblock %}

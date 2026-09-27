@@ -11,14 +11,18 @@ Wording rules
 from .text import Rich, count_word, join_rich, join_words, ordinal, plural, year_range
 
 SITE_SUFFIX = " | Canadian Olympiads"
-PERSON_SUFFIX = " | Olympiad Results"
-ARCHIVE = "Canadian Olympiad Results archive"
+ARCHIVE = "Canadian Olympiads archive"
+
+# Person titles longer than this drop the second result, then switch to the
+# olympiad abbreviation ("Name — 1st CAAO 2026 | Canadian Olympiads").
+TITLE_DROP_SECONDARY = 80
+TITLE_USE_ABBREVIATION = 90
 
 
 def configure(cfg):
     global SITE_SUFFIX, ARCHIVE
     SITE_SUFFIX = f" | {cfg.SITE_NAME}"
-    ARCHIVE = f"{cfg.ARCHIVE_NAME} archive"
+    ARCHIVE = f"{cfg.SITE_NAME} archive"
 
 
 def strip_suffix(title):
@@ -67,15 +71,14 @@ def result_clause(r, verb=True, link=True):
 
 
 def title_token(r, full=True):
-    """Title fragment: '#1 Canadian Physics Olympiad 2026', 'Bronze CMO 2012'."""
+    """Title fragment: '1st Canadian Physics Olympiad 2026', 'Tied 3rd CMO 2012',
+    'Honourable Mention CMO 2024'."""
     name = r.olympiad.short if full else r.olympiad.abbr
     if r.is_hm:
         return f"Honourable Mention {r.olympiad.abbr} {r.year}"
-    if r.tied and r.medal:
-        return f"{r.medal} {name} {r.year}"
     if r.tied:
-        return f"Tied #{r.rank} {name} {r.year}"
-    return f"#{r.rank} {name} {r.year}"
+        return f"Tied {ordinal(r.rank)} {name} {r.year}"
+    return f"{ordinal(r.rank)} {name} {r.year}"
 
 
 def school_ref(school, link=True):
@@ -142,11 +145,14 @@ def person_highlight(person):
 
 
 def person_title(person):
-    """'Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad Results'."""
-    title = f"{person.name} — {title_token(person.headline)}"
-    if person.secondary:
-        title += f", {title_token(person.secondary, full=False)}"
-    return title + PERSON_SUFFIX
+    """'Craig Vishwesh — 1st Canadian Physics Olympiad 2026 | Canadian Olympiads'."""
+    base = f"{person.name} — {title_token(person.headline)}"
+    title = base + (f", {title_token(person.secondary, full=False)}" if person.secondary else "") + SITE_SUFFIX
+    if len(title) > TITLE_DROP_SECONDARY:
+        title = base + SITE_SUFFIX
+    if len(title) > TITLE_USE_ABBREVIATION:
+        title = f"{person.name} — {title_token(person.headline, full=False)}{SITE_SUFFIX}"
+    return title
 
 
 def person_description(person):
@@ -243,10 +249,18 @@ def school_featured(school):
     return f"{r.year} {r.olympiad.short}", featured_sentence(r.person, r, link_person=True, link_school=False)
 
 
+def school_h1(school):
+    return f"{school.name} Olympiad Results"
+
+
 def school_title(school):
-    """'Unionville High School Olympiad Results — #1 Canadian Physics Olympiad
-    2026 | Canadian Olympiads'."""
-    return f"{school.name} Olympiad Results — {title_token(school.headline)}{SITE_SUFFIX}"
+    """'Unionville High School Olympiad Results | Canadian Olympiads'."""
+    return school_h1(school) + SITE_SUFFIX
+
+
+def school_intro(school):
+    return (f"View Canadian olympiad results associated with {school.name}, including students, "
+            f"competitions, awards and years represented in the archive.")
 
 
 def school_description(school):
@@ -274,8 +288,9 @@ def _award_suffix(group):
     return ""
 
 
-def year_intro(oy, closing=None):
-    """Opening copy: podium sentences plus a closing line."""
+def year_intro(oy, closing=None, podium=(2, 3)):
+    """Opening copy: the 1st place, the other podium places in `podium`, then
+    a closing line."""
     sentences = []
     firsts = _podium_group(oy, 1)
     if firsts:
@@ -286,7 +301,7 @@ def year_intro(oy, closing=None):
         verb = "placed 1st" if len(firsts) == 1 else "tied for 1st"
         sentences.append(Rich(subjects, f" {verb}{_award_suffix(firsts)} in the {oy.year} {oy.olympiad.name}."))
     rest = []
-    for rank in (2, 3):
+    for rank in podium:
         group = _podium_group(oy, rank)
         if not group:
             continue
@@ -310,13 +325,19 @@ def _winner_names(oy):
 
 
 def year_title(oy):
+    """'Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st | Canadian
+    Olympiads'. Long titles drop the site name, then the winners."""
     names = _winner_names(oy)
     base = f"{oy.olympiad.short} {oy.year} Results"
     if len(names) == 1:
-        return f"{base} — {names[0]} 1st{SITE_SUFFIX}"
-    if names:
-        return f"{base} — {' & '.join(names)} Tied 1st{SITE_SUFFIX}"
-    return base + SITE_SUFFIX
+        title = f"{base} — {names[0]} 1st"
+    elif names:
+        title = f"{base} — {' & '.join(names)} Tied 1st"
+    else:
+        title = base
+    if len(title + SITE_SUFFIX) <= TITLE_USE_ABBREVIATION:
+        return title + SITE_SUFFIX
+    return title if len(title) <= 100 else base + SITE_SUFFIX
 
 
 def year_description(oy):
@@ -344,25 +365,22 @@ def year_about(oy, model):
     o, y = oy.olympiad, oy.year
     if o.code == "CPhO-CAP":
         paragraphs.append(Rich(
-            f"In this archive, “{o.short}” refers to the {o.name}, recorded as {o.abbr} in the source "
-            f"workbook. The {o.common} {y} results above therefore also cover the CAP High School Prize "
-            f"Exam {y} (CAP Prize Exam {y})."))
+            f"On this site, “{o.short}” refers to the {o.name} ({o.abbr}). The {o.common} {y} results "
+            f"above therefore also cover the CAP High School Prize Exam {y} (CAP Prize Exam {y})."))
         ranks = [r.rank for r in oy.results]
         ties = " with shared ranks" if len(set(ranks)) != len(ranks) else ""
         paragraphs.append(Rich(
-            f"The table gives the {o.short} rankings for {y} as recorded: {len(ranks)} students, "
+            f"The table gives the {o.short} rankings for {y}: {len(ranks)} students, "
             f"ranked {min(ranks)} to {max(ranks)}{ties}. For other years of Canadian physics competition "
             f"results, see ").link(f"all {o.short} results", o.url).add(
             f" ({year_range(o.years)})."))
     start = model.leaderboard_start
     board = model.board("people", y)
     if board:
-        paragraphs.append(Rich("Points are the leaderboard points recorded in the source workbook and count toward the ")
+        paragraphs.append(Rich("Points count toward the ")
                           .link(f"{y} Canadian Olympiad Leaderboard", board.url).add("."))
     elif start and y < start:
-        paragraphs.append(Rich(
-            f"Points are the leaderboard points recorded in the source workbook. Leaderboard scoring begins in "
-            f"{start}, so {y} results are recorded with 0 points."))
+        paragraphs.append(Rich(f"Leaderboard points start in {start}, so {y} results have 0 points."))
     return paragraphs
 
 
@@ -444,16 +462,22 @@ def breadcrumb_ld(crumbs, absolute):
 
 
 def person_ld(person, schools, absolute):
-    data = {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": person.name,
-        "url": absolute(person.url),
-    }
+    """WebPage whose main entity is the student (no ProfilePage markup)."""
+    entity = {"@type": "Person", "name": person.name}
     affiliations = [{"@type": "Organization", "name": s.name, "url": absolute(s.url)} for s in schools]
     if affiliations:
-        data["affiliation"] = affiliations[0] if len(affiliations) == 1 else affiliations
-    return data
+        entity["affiliation"] = affiliations[0] if len(affiliations) == 1 else affiliations
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": f"{person.name} — Canadian Olympiad Results",
+        "url": absolute(person.url),
+        "mainEntity": entity,
+    }
+
+
+def webpage_ld(name, url):
+    return {"@context": "https://schema.org", "@type": "WebPage", "name": name, "url": url}
 
 
 def itemlist_ld(oy, absolute):
@@ -472,5 +496,38 @@ def itemlist_ld(oy, absolute):
     }
 
 
-def website_ld(name, absolute):
-    return {"@context": "https://schema.org", "@type": "WebSite", "name": name, "url": absolute("/")}
+def website_ld(name, alternate_names, absolute):
+    data = {"@context": "https://schema.org", "@type": "WebSite", "name": name, "url": absolute("/")}
+    if alternate_names:
+        data["alternateName"] = alternate_names[0] if len(alternate_names) == 1 else list(alternate_names)
+    return data
+
+
+# --------------------------------------------------------------------------
+# Year hubs (/results/<year>/)
+# --------------------------------------------------------------------------
+
+def _and_list(items):
+    """'CMO, CPhO, CCO, CBO, CEO & CAAO'."""
+    items = list(items)
+    if len(items) < 2:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " & " + items[-1]
+
+
+def hub_title(year, pages):
+    return f"Canadian Olympiad Results {year} — {_and_list(oy.olympiad.common for oy in pages)}"
+
+
+def hub_description(year, pages, people, schools):
+    n = sum(len(oy.results) for oy in pages)
+    firsts = []
+    for oy in pages:
+        names = _winner_names(oy)
+        if len(names) == 1:
+            firsts.append(f"{names[0]} ({oy.olympiad.common})")
+    text = (f"Canadian olympiad results for {year}: {join_words([oy.olympiad.abbr for oy in pages])}. "
+            f"{n} results for {people} students from {schools} schools.")
+    if firsts:
+        text += f" 1st places: {join_words(firsts)}."
+    return text

@@ -22,7 +22,9 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{{ page.og_title }}">
 <meta name="twitter:description" content="{{ page.description }}">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="{{ assets['style.css'] }}">
 <script src="{{ assets['search.js'] }}" defer></script>
 {% for data in page.jsonld %}
@@ -32,14 +34,14 @@
 <body>
 <header class="site-header">
 <div class="wrap header-row">
-<a class="brand" href="/">{{ site.name }}</a>
+<a class="brand" href="/">{{ site.brand }}</a>
 <div id="site-search" class="site-search" data-index="{{ assets['search-index.json'] }}"></div>
 </div>
 </header>
 <nav class="site-nav" aria-label="Main">
 <ul class="wrap">
 {% for key, label, url in nav %}
-<li><a href="{{ url }}"{% if page.path == url %} aria-current="page"{% elif page.section == key %} class="active"{% endif %}>{{ label }}</a></li>
+<li><a href="{{ url }}"{% if key == nav_current %}{% if page.path == url %} aria-current="page"{% else %} class="active"{% endif %}{% endif %}>{{ label }}</a></li>
 {% endfor %}
 </ul>
 </nav>
@@ -68,13 +70,7 @@
 {% endfor %}
 </ul>
 </nav>
-<p>{{ site.archive }}: results, ranks, awards, schools and points are shown as recorded in the source workbook.</p>
-<ul class="inline-list">
-<li><a href="/">Home</a></li>
-{% for key, label, url in nav %}
-<li><a href="{{ url }}">{{ label }}</a></li>
-{% endfor %}
-</ul>
+<p class="footer-name">{{ site.name }}</p>
 </div>
 </footer>
 </body>

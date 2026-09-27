@@ -22,14 +22,15 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load_redirects(site):
-    """Read "source target status" lines (Netlify/Cloudflare syntax)."""
+    """Read "source target status" lines (Netlify/Cloudflare syntax). Domain
+    rules (https://www.example.com/* ...) only apply on the live host."""
     rules = []
     path = site / "_redirects"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             parts = line.split()
-            if len(parts) >= 3 and not line.lstrip().startswith("#"):
-                rules.append((parts[0], parts[1], int(parts[2])))
+            if len(parts) >= 3 and parts[0].startswith("/"):
+                rules.append((parts[0], parts[1], int(parts[2].rstrip("!"))))
     return rules
 
 
