@@ -20,6 +20,7 @@ All of it is pre-built in `dist/`, ready to upload.
 
 ```
 build.py                 build script (entry point)
+serve.py                 local preview server for dist/ (standard library only)
 site_config.py           site URL, olympiad names/slugs, page overrides, redirects, priority settings
 aliases.py               SCHOOL_ALIASES, PERSON_ALIASES, PERSON_SPLITS, placeholder values
 sitegen/                 build code
@@ -69,6 +70,19 @@ and `sitemap.xml` use absolute URLs. The default is
 `https://canadianolympiads.ca` (the domain used in the brief's example); use
 `--site-url`, the `SITE_URL` environment variable, or `DEFAULT_SITE_URL` in
 `site_config.py` to change it, then rebuild.
+
+## Preview locally
+
+```bash
+python serve.py                    # then open http://127.0.0.1:8000/
+python serve.py --port 8080        # another port
+```
+
+`serve.py` serves `dist/` the way the production hosts do: `/path/` serves
+`/path/index.html`, the 301 rules in `dist/_redirects` apply (so
+`/olympiads/cpho/2026/` redirects to the canonical page), and unknown URLs get
+`404.html` with a 404 status. `python -m http.server --directory dist` also
+works, but it ignores the redirects and shows its own 404 page.
 
 ## Updating results
 
