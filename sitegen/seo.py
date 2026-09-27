@@ -99,127 +99,83 @@ def subject(person, r, link=True):
 
 
 # --------------------------------------------------------------------------
-# People
+# People — every profile follows the Craig Vishwesh pattern, built from the
+# student's headline result (see model._build_headlines).
 # --------------------------------------------------------------------------
 
-def _primary_first(person):
-    if person.priority:
-        primary = person.priority.primary
-        return [primary] + sorted((r for r in person.results if r is not primary), key=lambda r: r.strength)
-    return sorted(person.results, key=lambda r: r.strength)
+def _first_places(results, link):
+    firsts = sorted((r for r in results if r.rank == 1 and not r.is_hm), key=lambda r: (r.olympiad.order, r.year))
+    return [Rich().link(f"{r.olympiad.abbr} {r.year}", r.oy.url) if link else Rich(f"{r.olympiad.abbr} {r.year}")
+            for r in firsts]
 
 
 def person_summary(person, link=True):
+    """Overview of the student's record. None for a single result: the
+    featured sentence already states it."""
     results = person.results
     n = len(results)
-    ordered = _primary_first(person)
-    lead = ordered[0]
     if n == 1:
-        return Rich(subject(person, lead, link), " ", result_clause(lead, link=link), ".")
+        return None
+    lead = person.headline
+    others = sorted((r for r in results if r is not lead), key=lambda r: r.strength)
     if len(person.years) == 1:
         return Rich(
             f"{person.name} is listed in the {ARCHIVE} for {count_word(n)} {lead.year} competitions: ",
-            join_rich([result_clause(r, verb=False, link=link) for r in ordered]), ".")
-    first, last = person.years[0], person.years[-1]
-    if person.priority:
-        extras = [r for r in person.priority.results if r is not lead]
-        out = Rich(subject(person, lead, link), " ", result_clause(lead, link=link))
-        if extras:
-            out.add(" and ").add(join_rich([result_clause(r, verb=False, link=link) for r in extras]))
-        out.add(f". The archive lists {n} results for {person.name} from {first} to {last}")
-        mentioned = [lead] + extras
-        others = [r for r in ordered if r not in mentioned]
-        firsts = sorted((r for r in others if r.rank == 1 and not r.is_hm),
-                        key=lambda r: (r.olympiad.order, r.year))
-        if len(firsts) >= 2:
-            items = [Rich().link(f"{r.olympiad.abbr} {r.year}", r.oy.url) if link
-                     else Rich(f"{r.olympiad.abbr} {r.year}") for r in firsts]
-            out.add(", including 1st places in ").add(join_rich(items))
-        elif others:
-            out.add(", including ").add(result_clause(others[0], verb=False, link=link))
-        return out.add(".")
+            join_rich([result_clause(r, verb=False, link=link) for r in [lead] + others]), ".")
     names = join_words([o.short for o in person.olympiads])
-    out = Rich(f"{person.name} is listed in the {ARCHIVE} with {n} results in the {names} from {first} to {last}.")
-    firsts = [r for r in ordered if r.rank == 1 and not r.is_hm]
-    if len(firsts) >= 2:
-        items = [Rich().link(f"{r.olympiad.abbr} {r.year}", r.oy.url) if link else Rich(f"{r.olympiad.abbr} {r.year}")
-                 for r in sorted(firsts, key=lambda r: (r.olympiad.order, r.year))]
-        out.add(" First-place results: ").add(join_rich(items)).add(".")
-    else:
-        out.add(" Best result: ").add(result_clause(lead, verb=False, link=link)).add(".")
-    return out
+    out = Rich(f"{person.name} is listed in the {ARCHIVE} with {n} results in the {names} from "
+               f"{person.years[0]} to {person.years[-1]}")
+    extras = [r for r in (person.priority.results if person.priority else []) if r is not lead]
+    firsts = _first_places(others, link)
+    if extras:
+        out.add(", including ").add(join_rich([result_clause(r, verb=False, link=link) for r in extras]))
+    elif len(firsts) >= 2:
+        out.add(", including 1st places in ").add(join_rich(firsts))
+    elif others:
+        out.add(", including ").add(result_clause(others[0], verb=False, link=link))
+    return out.add(".")
 
 
 def person_highlight(person):
-    r = person.priority.primary
+    r = person.headline
     return f"{cap(placement_award(r))} — {r.olympiad.short} / {r.olympiad.code} {r.year}"
 
 
 def person_title(person):
-    if person.priority:
-        title = f"{person.name} — {title_token(person.priority.primary)}"
-        if person.priority.secondary:
-            title += f", {title_token(person.priority.secondary, full=False)}"
-        return title + PERSON_SUFFIX
-    tokens = []
-    seen = set()
-    for r in sorted(person.results, key=lambda r: r.strength):
-        token = title_token(r, full=False)
-        if token not in seen:
-            tokens.append(token)
-            seen.add(token)
-        if len(tokens) == 2:
-            break
-    return f"{person.name} — {', '.join(tokens)}{PERSON_SUFFIX}"
+    """'Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad Results'."""
+    title = f"{person.name} — {title_token(person.headline)}"
+    if person.secondary:
+        title += f", {title_token(person.secondary, full=False)}"
+    return title + PERSON_SUFFIX
 
 
 def person_description(person):
-    if person.priority:
-        lead = person.priority.primary
-        secondary = person.priority.secondary
-        if person.priority.featured:
-            # Same shape as Craig Vishwesh's description.
-            extras = [secondary] if secondary else []
-        else:
-            extras = [r for r in person.priority.results if r is not lead]
-            if secondary and secondary not in extras:
-                extras.append(secondary)
-        out = Rich(subject(person, lead, link=False), " ", result_clause(lead, link=False))
-        if extras:
-            out.add(" and ").add(join_rich([result_clause(r, verb=False, link=False) for r in extras]))
-        if person.priority.featured:
-            return (f"{person.name} olympiad results. {out.text}. "
-                    f"View {person.name}'s complete Canadian olympiad results.")
-        out.add(f". View all Canadian olympiad results for {person.name}.")
-        return out.text
-    if len(person.results) == 1:
-        return person_summary(person, link=False).text + f" View all Canadian olympiad results for {person.name}."
-    best = sorted(person.results, key=lambda r: r.strength)[:3]
-    clauses = join_words([result_clause(r, verb=False, link=False).text for r in best], "and")
-    schools = [s.name for s in person.schools[:2]]
-    text = (f"{person.name}'s Canadian olympiad results: {clauses}. "
-            f"{len(person.results)} results, {year_range(person.years)}")
-    if schools:
-        text += f", representing {join_words(schools)}"
-    return text + "."
+    """Same shape as Craig Vishwesh's description, without pronouns."""
+    lead = person.headline
+    out = Rich(subject(person, lead, link=False), " ", result_clause(lead, link=False))
+    if person.secondary:
+        out.add(" and ").add(result_clause(person.secondary, verb=False, link=False))
+    return (f"{person.name} olympiad results. {out.text}. "
+            f"View {person.name}'s complete Canadian olympiad results.")
 
 
-def featured_sentence(person, r):
+def featured_sentence(person, r, link_person=False, link_school=True, with_school=True):
     """'Craig Vishwesh placed 1st in the 2026 Canadian Physics Olympiad /
     CAP High School Prize Exam representing Unionville High School.'"""
-    out = Rich(f"{person.name} ")
+    name = person.name if person else r.name
+    out = Rich().link(name, person.url) if (link_person and person) else Rich(name)
     if r.is_hm:
-        out.add("received an Honourable Mention in the ")
+        out.add(" received an Honourable Mention in the ")
     elif r.tied:
-        out.add(f"tied for {ordinal(r.rank)}" + (f" ({r.award})" if r.has_award else "") + " in the ")
+        out.add(f" tied for {ordinal(r.rank)}" + (f" ({r.award})" if r.has_award else "") + " in the ")
     else:
-        out.add(f"placed {ordinal(r.rank)}" + (f" ({r.award})" if r.has_award else "") + " in the ")
+        out.add(f" placed {ordinal(r.rank)}" + (f" ({r.award})" if r.has_award else "") + " in the ")
     out.add(f"{r.year} ").link(r.olympiad.short, r.oy.url)
     rest = r.olympiad.name[len(r.olympiad.short):]
     if rest:
         out.add(rest)
-    if r.school:
-        out.add(" representing ").add(school_ref(r.school))
+    if r.school and with_school:
+        out.add(" representing ").add(school_ref(r.school, link=link_school))
     return out.add(".")
 
 
@@ -250,7 +206,7 @@ def related_links(person, model):
 
 
 # --------------------------------------------------------------------------
-# Schools
+# Schools — the same pattern, built from the school's strongest result.
 # --------------------------------------------------------------------------
 
 def school_top_results(school, limit=5):
@@ -272,30 +228,35 @@ def school_top_results(school, limit=5):
 def school_summary(school):
     n, m = len(school.results), len(school.persons)
     names = join_words([o.short for o in school.olympiads])
-    out = Rich(f"{school.name} has {n} {plural(n, 'result')} by {m} {plural(m, 'student')} in the "
-               f"{ARCHIVE}, in the {names}, {year_range(school.years)}.")
-    best = min(school.results, key=lambda r: r.strength)
-    if best.person:
-        out.add(" Top result: ").link(best.person.name, best.person.url).add(" ")
-        out.add(result_clause(best)).add(".")
-    return out
+    return Rich(f"{school.name} has {n} {plural(n, 'result')} by {m} {plural(m, 'student')} in the "
+                f"{ARCHIVE}, in the {names}, {year_range(school.years)}.")
+
+
+def school_highlight(school):
+    r = school.headline
+    who = r.person.name if r.person else r.name
+    return f"Top result: {cap(placement_award(r))} — {r.olympiad.short} / {r.olympiad.code} {r.year} ({who})"
+
+
+def school_featured(school):
+    r = school.headline
+    return f"{r.year} {r.olympiad.short}", featured_sentence(r.person, r, link_person=True, link_school=False)
 
 
 def school_title(school):
-    best = min(school.results, key=lambda r: r.strength)
-    return f"{school.name} Olympiad Results — {title_token(best, full=False)}{SITE_SUFFIX}"
+    """'Unionville High School Olympiad Results — #1 Canadian Physics Olympiad
+    2026 | Canadian Olympiads'."""
+    return f"{school.name} Olympiad Results — {title_token(school.headline)}{SITE_SUFFIX}"
 
 
 def school_description(school):
+    """Same shape as the student descriptions."""
     n, m = len(school.results), len(school.persons)
-    abbrs = join_words([o.abbr for o in school.olympiads])
-    best = min(school.results, key=lambda r: r.strength)
-    text = (f"{school.name} in the {ARCHIVE}: {n} {plural(n, 'result')} by {m} {plural(m, 'student')} "
-            f"in {abbrs}, {year_range(school.years)}. Top result: "
-            f"{result_clause(best, verb=False, link=False).text}")
-    if best.person:
-        text += f" ({best.person.name})"
-    return text + "."
+    r = school.headline
+    sentence = featured_sentence(r.person, r, link_school=False, with_school=False).text
+    return (f"{school.name} olympiad results. {school.name} has {n} {plural(n, 'result')} by {m} "
+            f"{plural(m, 'student')} in the {ARCHIVE}, {year_range(school.years)}. Top result: {sentence} "
+            f"View all Canadian olympiad results for {school.name}.")
 
 
 # --------------------------------------------------------------------------

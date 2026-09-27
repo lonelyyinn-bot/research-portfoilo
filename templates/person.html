@@ -9,7 +9,9 @@
 {% if person.schools %}
 <p class="profile-school">{{ "School" if person.schools|length == 1 else "Schools" }}: {% for s in person.schools %}<a href="{{ s.url }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}
+{% if summary %}
 <p class="profile-summary">{{ summary }}</p>
+{% endif %}
 {% if listed_as %}
 <p class="note">Recorded in the results as {% for name, rs in listed_as %}“{{ name }}” ({% for r in rs %}{{ r.olympiad.abbr }} {{ r.year }}{% if not loop.last %}, {% endif %}{% endfor %}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
 {% endif %}
@@ -17,12 +19,10 @@
 <p class="note">Not the same student as {% for h, detail in homonyms %}<a href="{{ h.url }}">{{ h.name }}</a> ({{ detail }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
 {% endif %}
 </header>
-{% if featured %}
 <section aria-labelledby="featured">
 <h2 id="featured">{{ featured[0] }}</h2>
-<p>{{ featured[1] }}</p>
+<p{% if not summary %} class="profile-summary"{% endif %}>{{ featured[1] }}</p>
 </section>
-{% endif %}
 <section aria-labelledby="results">
 <h2 id="results">Results</h2>
 <div class="table-wrap">

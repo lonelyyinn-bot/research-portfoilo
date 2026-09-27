@@ -13,7 +13,7 @@ from markupsafe import Markup
 
 from . import seo
 from .text import (Rich, count_word, fold, format_points, join_rich, join_words, ordinal, plural,
-                   sort_key, year_range)
+                   slugify, sort_key, year_range)
 
 NAV = [
     ("results", "Results", "/results/"),
@@ -381,17 +381,13 @@ class SiteBuilder:
 
     def page_person(self, p):
         cfg = self.cfg
-        featured = None
-        feature_result = None
+        feature_result = p.headline
         if p.slug in cfg.FEATURED_RESULTS:
             code, year = cfg.FEATURED_RESULTS[p.slug]
             match = [r for r in p.results if r.olympiad.code == code and r.year == year]
-            feature_result = match[0] if match else None
-        elif p.priority and p.priority.featured:
-            feature_result = p.priority.primary
-        if feature_result:
-            r = feature_result
-            featured = (f"{r.year} {r.olympiad.short}", seo.featured_sentence(p, r))
+            feature_result = match[0] if match else feature_result
+        r = feature_result
+        featured = (f"{r.year} {r.olympiad.short}", seo.featured_sentence(p, r))
         organizations = [s for s in p.schools if s.name not in cfg.NON_ORGANIZATION_SCHOOLS]
         homonyms = []
         for h in p.homonyms:
@@ -405,7 +401,7 @@ class SiteBuilder:
             breadcrumbs=[HOME, CRUMB_PEOPLE, (p.name, p.url)],
             jsonld=[seo.person_ld(p, organizations, self.absolute)],
             context=dict(
-                person=p, highlight=seo.person_highlight(p) if p.priority else None,
+                person=p, highlight=seo.person_highlight(p),
                 summary=seo.person_summary(p), featured=featured,
                 listed_as=sorted(p.listed_as.items()), related=seo.related_links(p, self.model),
                 affiliations=organizations, homonyms=homonyms,
@@ -436,6 +432,7 @@ class SiteBuilder:
             title=seo.school_title(s), description=seo.school_description(s), h1=s.name,
             breadcrumbs=[HOME, CRUMB_SCHOOLS, (s.name, s.url)],
             context=dict(school=s, summary=seo.school_summary(s), top=seo.school_top_results(s),
+                         highlight=seo.school_highlight(s), featured=seo.school_featured(s),
                          listed_as=sorted(s.listed_as.items()), show_listed=bool(s.listed_as)),
             entity=s,
         ))
@@ -568,6 +565,15 @@ class SiteBuilder:
         for source, target in self.cfg.REDIRECTS:
             rules.append((source, target, False))
         existing = {p.path for p in self.pages}
+        # Every recorded spelling of a student or school resolves to its page.
+        sources = {rule[0] for rule in rules}
+        for base, entities in (("/people/", self.model.people), ("/schools/", self.model.schools)):
+            for entity in entities:
+                for variant in sorted(entity.variants):
+                    source = f"{base}{slugify(variant)}/"
+                    if source != entity.url and source not in existing and source not in sources:
+                        rules.append((source, entity.url, False))
+                        sources.add(source)
         for source, target, _ in rules:
             if source in existing:
                 raise SystemExit(f"Redirect source {source} is also a generated page")

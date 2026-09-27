@@ -1,6 +1,6 @@
 # SEO audit report
 
-Site URL: `https://canadianolympiads.ca` · Pages: 2214 (2213 indexable) · Checks: 52 · Failures: 0
+Site URL: `https://canadianolympiads.ca` · Pages: 2214 (2213 indexable) · Checks: 56 · Failures: 0
 
 ## Pages
 
@@ -14,6 +14,8 @@ Site URL: `https://canadianolympiads.ca` · Pages: 2214 (2213 indexable) · Chec
 | person | 1641 |
 | school | 419 |
 | year | 130 |
+
+Every student has one page and every school has one page. Results without a page: 2 recorded as “Redacted for privacy” (no name) link to no student; 46 with no school recorded (“—” or redacted) link to no school. Recorded spelling variants redirect to the canonical page.
 
 ## Checks
 
@@ -71,6 +73,10 @@ Site URL: `https://canadianolympiads.ca` · Pages: 2214 (2213 indexable) · Chec
 | PASS | Craig Vishwesh's page shows all of his workbook results |  |
 | PASS | Craig Vishwesh's profile is linked from CPhO 2026, the CPhO archive, both leaderboards, Unionville High School and the homepage |  |
 | PASS | All 20 overall-leaderboard top-20 students have the same profile treatment as Craig Vishwesh (title, description, highlight, featured section, links from home page, leaderboard, school page and results page) |  |
+| PASS | Every student has exactly one page (1641 students, 1641 pages) | results without a profile: 0; in several profiles: 0 |
+| PASS | Every school has exactly one page (419 schools, 419 pages) | results without a school page: 0 |
+| PASS | All 1641 student pages follow Craig Vishwesh's pattern (title, description, highlight, featured section, links to and from the results page and school page, JSON-LD) |  |
+| PASS | All 419 school pages follow the same pattern (title, description, highlight, featured section, links to every student and back) |  |
 
 ## Canadian Physics Olympiad 2026 page
 
@@ -246,6 +252,71 @@ Selected automatically: every student with a result ranked 1–10 in a 2026 comp
 | `/canadian-physics-olympiad-2026/` | `/olympiads/canadian-physics-olympiad/2026/` |
 | `/cpho-2026/` | `/olympiads/canadian-physics-olympiad/2026/` |
 | `/students/` | `/people/` |
+| `/people/dzurzov-aleksandar/` | `/people/aleksandar-dzurzov/` |
+| `/people/zhang-barry/` | `/people/barry-zhang/` |
+| `/people/braverman-boris/` | `/people/boris-braverman/` |
+| `/people/sue-chue-lam-derek/` | `/people/derek-sue-chue-lam/` |
+| `/people/sukhdeo-devanand/` | `/people/devanand-sukhdeo/` |
+| `/people/kramer-eric/` | `/people/eric-kramer/` |
+| `/people/slack-jake/` | `/people/jake-slack/` |
+| `/people/fei-lin/` | `/people/lin-fei/` |
+| `/people/nandra-mandheerej/` | `/people/mandheerej-nandra/` |
+| `/people/kaifosh-patrick/` | `/people/patrick-kaifosh/` |
+| `/people/yang-qi-yue/` | `/people/qi-yue-yang/` |
+| `/people/gravel-simon/` | `/people/simon-gravel/` |
+| `/people/karpachevskyy-taras/` | `/people/taras-karpachevskyy/` |
+| `/people/zhao-yufei/` | `/people/yufei-zhao/` |
+| `/schools/aldershot-s-s/` | `/schools/aldershot-high-school/` |
+| `/schools/andre-grasset-cegep/` | `/schools/andre-grasset/` |
+| `/schools/bell-s-s/` | `/schools/bell-high-school/` |
+| `/schools/burnaby-north/` | `/schools/burnaby-north-secondary-school/` |
+| `/schools/carson-graham-secondary/` | `/schools/carson-graham-secondary-school/` |
+| `/schools/sainte-foy/` | `/schools/cegep-de-sainte-foy/` |
+| `/schools/francois-xavier-ganneau/` | `/schools/cegep-garneau/` |
+| `/schools/champlain-college/` | `/schools/champlain-regional-college/` |
+| `/schools/maisoneuve/` | `/schools/college-de-maisonneuve/` |
+| `/schools/brebeuf-cegep/` | `/schools/college-jean-de-brebeuf/` |
+| `/schools/jean-de-brebeuf/` | `/schools/college-jean-de-brebeuf/` |
+| `/schools/merici-cegep/` | `/schools/college-merici/` |
+| `/schools/colonel-gray-sr-h-s/` | `/schools/colonel-gray-senior-high/` |
+| `/schools/cupertino-high/` | `/schools/cupertino-high-school/` |
+| `/schools/dawson-cegep/` | `/schools/dawson-college/` |
+| `/schools/dover-bay-secondary/` | `/schools/dover-bay-secondary-school/` |
+| `/schools/college-edouard-montpetit/` | `/schools/edouard-montpetit/` |
+| `/schools/edouard-montpetit-college/` | `/schools/edouard-montpetit/` |
+| `/schools/fort-richmond-c-i/` | `/schools/fort-richmond-collegiate/` |
+| `/schools/george-s-henry/` | `/schools/george-s-henry-academy/` |
+| `/schools/gloucester-s-s/` | `/schools/gloucester-high-school/` |
+| `/schools/handsworth/` | `/schools/handsworth-s-s/` |
+| `/schools/harry-ainlay-h-s/` | `/schools/harry-ainlay-composite-high-school/` |
+| `/schools/icae/` | `/schools/indus-center-for-academic-excellence-icae/` |
+| `/schools/ingenius-steam/` | `/schools/ingenius-steam-education/` |
+| `/schools/john-f-ross-collegiate/` | `/schools/john-f-ross-c-v-i/` |
+| `/schools/lester-b-pearson-coll-of-the-pacific/` | `/schools/lester-b-pearson-college/` |
+| `/schools/lcvi-loyalist-collegiate-and-vocational-institute/` | `/schools/loyalist-c-v-i/` |
+| `/schools/magee-secondary/` | `/schools/magee-secondary-school/` |
+| `/schools/mt-douglas-ss/` | `/schools/mount-douglas-secondary-school/` |
+| `/schools/north-huston-academy-of-science-and-mathematics/` | `/schools/north-houston-academy/` |
+| `/schools/prince-of-wales/` | `/schools/prince-of-wales-secondary-school/` |
+| `/schools/prince-of-wales-mini-school/` | `/schools/prince-of-wales-secondary-school/` |
+| `/schools/pui-ching-m-s/` | `/schools/pui-ching-middle-school/` |
+| `/schools/semiahmoo/` | `/schools/semiahmoo-secondary-school/` |
+| `/schools/st-francis-xavier-secondary/` | `/schools/st-francis-xavier-sec-school/` |
+| `/schools/steveston-s-s/` | `/schools/steveston-senior-secondary-school/` |
+| `/schools/strathcona-comp-s-s/` | `/schools/strathcona-composite-high-school/` |
+| `/schools/strathcona-composite/` | `/schools/strathcona-composite-high-school/` |
+| `/schools/strathcona-high-school/` | `/schools/strathcona-composite-high-school/` |
+| `/schools/tfs-high-school/` | `/schools/toronto-french-school/` |
+| `/schools/u-t-s/` | `/schools/university-of-toronto-schools/` |
+| `/schools/ucc/` | `/schools/upper-canada-college/` |
+| `/schools/vanier/` | `/schools/vanier-college/` |
+| `/schools/vanier-cegep/` | `/schools/vanier-college/` |
+| `/schools/vincent-massey-secondary/` | `/schools/vincent-massey-secondary-school/` |
+| `/schools/vsb-ubc/` | `/schools/vsb-ubc-transition-school/` |
+| `/schools/satec-w-a-porter-collegiate-institute/` | `/schools/w-a-porter-collegiate-institute/` |
+| `/schools/west-vancouver-secondary/` | `/schools/west-vancouver-secondary-school/` |
+| `/schools/yale/` | `/schools/yale-secondary-school/` |
+| `/schools/yale-secondary/` | `/schools/yale-secondary-school/` |
 
 ## Build warnings
 

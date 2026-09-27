@@ -3,11 +3,16 @@
 <article class="profile">
 <header class="page-header">
 <h1>{{ school.name }}</h1>
+<p class="highlight">{{ highlight }}</p>
 <p class="profile-summary">{{ summary }}</p>
 {% if listed_as %}
 <p class="note">Also recorded as {% for name, count in listed_as %}“{{ name }}” ({{ count }}){% if not loop.last %}; {% endif %}{% endfor %}.</p>
 {% endif %}
 </header>
+<section aria-labelledby="featured">
+<h2 id="featured">{{ featured[0] }}</h2>
+<p>{{ featured[1] }}</p>
+</section>
 {% if top %}
 <section aria-labelledby="top-results">
 <h2 id="top-results">Top results</h2>

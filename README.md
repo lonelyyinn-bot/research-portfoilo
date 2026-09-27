@@ -166,20 +166,31 @@ Olympiad slugs: `canadian-mathematical-olympiad`, `canadian-physics-olympiad`,
 - Every name and school in every table is a plain `<a href>` to its profile.
 - `sitemap.xml` lists all 2,213 indexable pages (no priority/changefreq);
   `robots.txt` points to it.
-- Priority students: everyone ranked 1–10 in a 2026 competition, plus the
-  top 20 of the overall leaderboard (72 students), gets a title such as
-  `Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad Results`, a
-  one-line highlight, a one-sentence summary and cross-links. The internal
-  score used to order them appears only in `reports/seo-audit.md`, never on
-  the site.
+- Every student (1,641) and every school (419) has exactly one page, and every
+  page follows Craig Vishwesh's pattern, built from the student's or school's
+  headline result:
+  - title: `Lucas Guo — #2 Canadian Physics Olympiad 2026 | Olympiad Results`
+    (Honourable Mentions: `Stephen Cui — Honourable Mention CMO 2026 | …`;
+    shared ranks with a medal: `Ryan Li — Bronze Canadian Mathematical Olympiad
+    2026 | …`); schools: `Unionville High School Olympiad Results — #1 Canadian
+    Physics Olympiad 2026 | Canadian Olympiads`
+  - description: "`<Name>` olympiad results. `<Name>` of `<School>` placed … in
+    the `<year> <Olympiad>`. View `<Name>`'s complete Canadian olympiad
+    results." (schools: the same shape with the school's top result)
+  - a highlight line, e.g. `1st — Canadian Physics Olympiad / CPhO-CAP 2026`
+  - a "`<year> <Olympiad>`" section with one linked sentence, plus a one-line
+    overview when there is more than one result
+  - two-way links with the results page and the school page, and `Person`
+    JSON-LD on student pages
+- Headline result: for students ranked 1–10 in a 2026 competition, their best
+  2026 result; for everyone else, their strongest result (best rank,
+  placements before Honourable Mentions, then most recent). Craig Vishwesh's
+  exact title and description are kept from `PAGE_OVERRIDES`.
 - Overall leaderboard top 20 (`FEATURED_LEADERBOARD_TOP_N` in
-  `site_config.py`) get exactly Craig Vishwesh's treatment, built from their
-  strongest result (best rank, then most recent): the `#rank Olympiad year`
-  title, a "`<Name>` olympiad results. …" description, the highlight line, a
-  "`<year> <Olympiad>`" section with a linked sentence, and links from the home
-  page (top 20 table), the overall leaderboard (table and "Top 20" list), their
-  school's "Top results" and their results page. The audit checks all of this
-  for each of the 20.
+  `site_config.py`) are also linked from the home page (top 20 table), the
+  overall leaderboard ("Top 20" list) and their school's "Top results". The
+  internal score used to order priority students appears only in
+  `reports/seo-audit.md`, never on the site.
 - Search is a small script that loads a JSON index when the search box is
   used. It never changes the URL, and nothing on the site depends on it.
 - No hidden text: the audit fails the build if any page contains hidden
@@ -195,6 +206,10 @@ pages. They are never generated as pages. The rules are written to:
 - `dist/_redirects` — Netlify and Cloudflare Pages
 - `dist/.htaccess` — Apache
 - `dist/vercel.json` — Vercel
+
+Every other recorded spelling of a student or school also redirects to its
+page (for example `/people/zhao-yufei/` → `/people/yufei-zhao/` and
+`/schools/u-t-s/` → `/schools/university-of-toronto-schools/`).
 
 Edit `REDIRECTS` and each olympiad's `redirect_aliases` in `site_config.py`.
 
@@ -268,5 +283,6 @@ Console and Bing Webmaster Tools.
   internal links between Craig Vishwesh's profile, Unionville High School, the
   CPhO pages, both leaderboards and the home page, and the per-student checks
   for all priority students
-- the same profile treatment and inbound links for each of the overall
-  leaderboard top 20
+- one page per student and per school, the same profile pattern on all 1,641
+  student pages and 419 school pages, and the extra inbound links for the
+  overall leaderboard top 20

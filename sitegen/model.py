@@ -143,6 +143,8 @@ class Person:
     homonyms: list = field(default_factory=list)
     leaderboard_entries: list = field(default_factory=list)
     priority: "Priority | None" = None
+    headline: "Result | None" = None    # result shown in the title, highlight and featured section
+    secondary: "Result | None" = None   # a better-ranked result than the headline, if any
 
     @property
     def url(self):
@@ -186,6 +188,10 @@ class School:
     @property
     def url(self):
         return f"/schools/{self.slug}/"
+
+    @property
+    def headline(self):
+        return min(self.results, key=lambda r: r.strength)
 
     @property
     def persons(self):
@@ -388,6 +394,7 @@ def build(workbook, cfg, aliases):
     _build_schools(model, aliases, log)
     _build_leaderboards(model, workbook, aliases, log)
     _build_priority(model, cfg)
+    _build_headlines(model, cfg)
     _check_required_facts(model, cfg)
     return model
 
@@ -641,6 +648,19 @@ def _build_priority(model, cfg):
         )
         person.priority = Priority(primary=primary, results=results, secondary=secondary, score=score,
                                    reasons=reasons, leaderboard=entry)
+
+
+def _build_headlines(model, cfg):
+    """Every student's headline result: the priority primary when they are in
+    the priority group, otherwise a pinned result or their strongest one."""
+    for person in model.people:
+        if person.priority:
+            person.headline, person.secondary = person.priority.primary, person.priority.secondary
+            continue
+        headline = _pinned_primary(person, cfg) or min(person.results, key=lambda r: r.strength)
+        better = [r for r in person.results if r is not headline and not r.is_hm and r.rank < headline.rank]
+        person.headline = headline
+        person.secondary = min(better, key=lambda r: r.strength) if better else None
 
 
 def _check_required_facts(model, cfg):

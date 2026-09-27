@@ -115,6 +115,331 @@
       "source": "/students",
       "destination": "/people/",
       "permanent": true
+    },
+    {
+      "source": "/people/dzurzov-aleksandar",
+      "destination": "/people/aleksandar-dzurzov/",
+      "permanent": true
+    },
+    {
+      "source": "/people/zhang-barry",
+      "destination": "/people/barry-zhang/",
+      "permanent": true
+    },
+    {
+      "source": "/people/braverman-boris",
+      "destination": "/people/boris-braverman/",
+      "permanent": true
+    },
+    {
+      "source": "/people/sue-chue-lam-derek",
+      "destination": "/people/derek-sue-chue-lam/",
+      "permanent": true
+    },
+    {
+      "source": "/people/sukhdeo-devanand",
+      "destination": "/people/devanand-sukhdeo/",
+      "permanent": true
+    },
+    {
+      "source": "/people/kramer-eric",
+      "destination": "/people/eric-kramer/",
+      "permanent": true
+    },
+    {
+      "source": "/people/slack-jake",
+      "destination": "/people/jake-slack/",
+      "permanent": true
+    },
+    {
+      "source": "/people/fei-lin",
+      "destination": "/people/lin-fei/",
+      "permanent": true
+    },
+    {
+      "source": "/people/nandra-mandheerej",
+      "destination": "/people/mandheerej-nandra/",
+      "permanent": true
+    },
+    {
+      "source": "/people/kaifosh-patrick",
+      "destination": "/people/patrick-kaifosh/",
+      "permanent": true
+    },
+    {
+      "source": "/people/yang-qi-yue",
+      "destination": "/people/qi-yue-yang/",
+      "permanent": true
+    },
+    {
+      "source": "/people/gravel-simon",
+      "destination": "/people/simon-gravel/",
+      "permanent": true
+    },
+    {
+      "source": "/people/karpachevskyy-taras",
+      "destination": "/people/taras-karpachevskyy/",
+      "permanent": true
+    },
+    {
+      "source": "/people/zhao-yufei",
+      "destination": "/people/yufei-zhao/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/aldershot-s-s",
+      "destination": "/schools/aldershot-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/andre-grasset-cegep",
+      "destination": "/schools/andre-grasset/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/bell-s-s",
+      "destination": "/schools/bell-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/burnaby-north",
+      "destination": "/schools/burnaby-north-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/carson-graham-secondary",
+      "destination": "/schools/carson-graham-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/sainte-foy",
+      "destination": "/schools/cegep-de-sainte-foy/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/francois-xavier-ganneau",
+      "destination": "/schools/cegep-garneau/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/champlain-college",
+      "destination": "/schools/champlain-regional-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/maisoneuve",
+      "destination": "/schools/college-de-maisonneuve/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/brebeuf-cegep",
+      "destination": "/schools/college-jean-de-brebeuf/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/jean-de-brebeuf",
+      "destination": "/schools/college-jean-de-brebeuf/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/merici-cegep",
+      "destination": "/schools/college-merici/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/colonel-gray-sr-h-s",
+      "destination": "/schools/colonel-gray-senior-high/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/cupertino-high",
+      "destination": "/schools/cupertino-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/dawson-cegep",
+      "destination": "/schools/dawson-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/dover-bay-secondary",
+      "destination": "/schools/dover-bay-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/college-edouard-montpetit",
+      "destination": "/schools/edouard-montpetit/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/edouard-montpetit-college",
+      "destination": "/schools/edouard-montpetit/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/fort-richmond-c-i",
+      "destination": "/schools/fort-richmond-collegiate/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/george-s-henry",
+      "destination": "/schools/george-s-henry-academy/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/gloucester-s-s",
+      "destination": "/schools/gloucester-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/handsworth",
+      "destination": "/schools/handsworth-s-s/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/harry-ainlay-h-s",
+      "destination": "/schools/harry-ainlay-composite-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/icae",
+      "destination": "/schools/indus-center-for-academic-excellence-icae/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/ingenius-steam",
+      "destination": "/schools/ingenius-steam-education/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/john-f-ross-collegiate",
+      "destination": "/schools/john-f-ross-c-v-i/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/lester-b-pearson-coll-of-the-pacific",
+      "destination": "/schools/lester-b-pearson-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/lcvi-loyalist-collegiate-and-vocational-institute",
+      "destination": "/schools/loyalist-c-v-i/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/magee-secondary",
+      "destination": "/schools/magee-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/mt-douglas-ss",
+      "destination": "/schools/mount-douglas-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/north-huston-academy-of-science-and-mathematics",
+      "destination": "/schools/north-houston-academy/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/prince-of-wales",
+      "destination": "/schools/prince-of-wales-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/prince-of-wales-mini-school",
+      "destination": "/schools/prince-of-wales-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/pui-ching-m-s",
+      "destination": "/schools/pui-ching-middle-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/semiahmoo",
+      "destination": "/schools/semiahmoo-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/st-francis-xavier-secondary",
+      "destination": "/schools/st-francis-xavier-sec-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/steveston-s-s",
+      "destination": "/schools/steveston-senior-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/strathcona-comp-s-s",
+      "destination": "/schools/strathcona-composite-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/strathcona-composite",
+      "destination": "/schools/strathcona-composite-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/strathcona-high-school",
+      "destination": "/schools/strathcona-composite-high-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/tfs-high-school",
+      "destination": "/schools/toronto-french-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/u-t-s",
+      "destination": "/schools/university-of-toronto-schools/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/ucc",
+      "destination": "/schools/upper-canada-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/vanier",
+      "destination": "/schools/vanier-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/vanier-cegep",
+      "destination": "/schools/vanier-college/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/vincent-massey-secondary",
+      "destination": "/schools/vincent-massey-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/vsb-ubc",
+      "destination": "/schools/vsb-ubc-transition-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/satec-w-a-porter-collegiate-institute",
+      "destination": "/schools/w-a-porter-collegiate-institute/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/west-vancouver-secondary",
+      "destination": "/schools/west-vancouver-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/yale",
+      "destination": "/schools/yale-secondary-school/",
+      "permanent": true
+    },
+    {
+      "source": "/schools/yale-secondary",
+      "destination": "/schools/yale-secondary-school/",
+      "permanent": true
     }
   ]
 }

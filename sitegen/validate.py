@@ -359,6 +359,9 @@ def validate(builder, model, cfg, aliases):
     # 10. Overall-leaderboard top N get Craig's treatment ------------------------
     specifics["featured"] = _featured_checks(audit, builder, model, cfg, parsed, absolute)
 
+    # 11. Every student and every school: one page each, same pattern ----------------
+    specifics["everyone"] = _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute)
+
     return audit, priority_rows, specifics, dict(external=external)
 
 
@@ -420,6 +423,89 @@ def _priority_checks(audit, builder, model, cfg, parsed, absolute):
 
 def ordinal_in(result, text):
     return ordinal(result.rank) in text
+
+
+def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
+    """One page per student and per school, each following Craig Vishwesh's pattern."""
+    hrefs = {path: {h for h, _ in doc.links} for path, doc in parsed.items()}
+    info = {}
+
+    person_pages = {p.path for p in builder.pages if p.kind == "person"}
+    no_person = [r for r in model.results if r.name not in aliases.NON_PERSON_NAMES and not r.person]
+    duplicated = [r.name for r in model.results if r.person and sum(r in q.results for q in model.people) != 1]
+    audit.check(f"Every student has exactly one page ({len(model.people)} students, {len(person_pages)} pages)",
+                person_pages == {p.url for p in model.people} and not no_person and not duplicated,
+                f"results without a profile: {len(no_person)}; in several profiles: {len(duplicated)}")
+    school_pages = {p.path for p in builder.pages if p.kind == "school"}
+    no_school = [r for r in model.results if r.school_text not in aliases.NON_SCHOOL_VALUES and not r.school]
+    audit.check(f"Every school has exactly one page ({len(model.schools)} schools, {len(school_pages)} pages)",
+                school_pages == {s.url for s in model.schools} and not no_school,
+                f"results without a school page: {len(no_school)}")
+    info["unnamed_results"] = sum(1 for r in model.results if r.name in aliases.NON_PERSON_NAMES)
+    info["schoolless_results"] = sum(1 for r in model.results if r.school_text in aliases.NON_SCHOOL_VALUES)
+
+    problems = []
+    for person in model.people:
+        doc = parsed[person.url]
+        text = doc.visible_text
+        overrides = cfg.PAGE_OVERRIDES.get(person.url, {})
+        r = person.headline
+        if person.slug in cfg.FEATURED_RESULTS:
+            code, year = cfg.FEATURED_RESULTS[person.slug]
+            r = next((x for x in person.results if (x.olympiad.code, x.year) == (code, year)), r)
+        description = doc.meta.get("description", "")
+        person_ld = [d for d in doc.jsonld if d.get("@type") == "Person"]
+        aff = person_ld[0].get("affiliation", []) if person_ld else []
+        aff = [aff] if isinstance(aff, dict) else aff
+        visible = {(t, absolute(h)) for h, t in doc.links}
+        checks = {
+            "title": (doc.title == overrides.get("title", seo.person_title(person))
+                      and doc.title.startswith(f"{person.name} — ")
+                      and seo.title_token(person.headline) in doc.title),
+            "description": (description == overrides.get("description", seo.person_description(person))
+                            and description.startswith(f"{person.name} olympiad results. {person.name}")),
+            "H1": doc.h1 == [person.name],
+            "highlight": seo.person_highlight(person) in text,
+            "featured section": (f"{r.year} {r.olympiad.short}" in doc.h2
+                                 and seo.featured_sentence(person, r).text in text),
+            "links to results page": (r.oy.url, r.olympiad.short) in doc.links,
+            "links to school page": r.school is None or r.school.url in hrefs[person.url],
+            "results page links back": person.url in hrefs[r.oy.url],
+            "school page links back": r.school is None or person.url in hrefs[r.school.url],
+            "Person JSON-LD": (len(person_ld) == 1 and person_ld[0].get("name") == person.name
+                               and person_ld[0].get("url") == absolute(person.url)
+                               and all((a["name"], a["url"]) in visible for a in aff)),
+        }
+        failed = [k for k, v in checks.items() if not v]
+        if failed:
+            problems.append(f"{person.url}: {', '.join(failed)}")
+    audit.check(f"All {len(model.people)} student pages follow Craig Vishwesh's pattern (title, description, "
+                "highlight, featured section, links to and from the results page and school page, JSON-LD)",
+                not problems, "; ".join(problems[:15]))
+
+    problems = []
+    for school in model.schools:
+        doc = parsed[school.url]
+        text = doc.visible_text
+        r = school.headline
+        heading, sentence = seo.school_featured(school)
+        checks = {
+            "title": doc.title == seo.school_title(school) and seo.title_token(r) in doc.title,
+            "description": (doc.meta.get("description") == seo.school_description(school)
+                            and doc.meta.get("description", "").startswith(f"{school.name} olympiad results.")),
+            "H1": doc.h1 == [school.name],
+            "highlight": seo.school_highlight(school) in text,
+            "featured section": heading in doc.h2 and sentence.text in text,
+            "links to top result": r.oy.url in hrefs[school.url],
+            "links to every student": all(p.url in hrefs[school.url] for p in school.persons),
+            "every student links back": all(school.url in hrefs[p.url] for p in school.persons),
+        }
+        failed = [k for k, v in checks.items() if not v]
+        if failed:
+            problems.append(f"{school.url}: {', '.join(failed)}")
+    audit.check(f"All {len(model.schools)} school pages follow the same pattern (title, description, highlight, "
+                "featured section, links to every student and back)", not problems, "; ".join(problems[:15]))
+    return info
 
 
 def _featured_checks(audit, builder, model, cfg, parsed, absolute):
@@ -586,6 +672,12 @@ def write_report(path, audit, priority_rows, specifics, extra, builder, model, c
     lines += ["## Pages", "", "| Kind | Pages |", "|---|---:|"]
     for kind, count in sorted(kinds.items()):
         lines.append(f"| {kind} | {count} |")
+    everyone = specifics.get("everyone", {})
+    if everyone:
+        lines += ["", f"Every student has one page and every school has one page. Results without a page: "
+                      f"{everyone['unnamed_results']} recorded as “Redacted for privacy” (no name) link to no "
+                      f"student; {everyone['schoolless_results']} with no school recorded (“—” or redacted) "
+                      f"link to no school. Recorded spelling variants redirect to the canonical page."]
     lines += ["", "## Checks", "", "| Result | Check | Detail |", "|---|---|---|"]
     for name, ok, detail in audit.checks:
         lines.append(f"| {'PASS' if ok else '**FAIL**'} | {md(name)} | {md(detail)} |")
