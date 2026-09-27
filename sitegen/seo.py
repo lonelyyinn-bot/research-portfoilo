@@ -18,6 +18,20 @@ ARCHIVE = "Canadian Olympiads archive"
 TITLE_DROP_SECONDARY = 80
 TITLE_USE_ABBREVIATION = 90
 
+# Meta descriptions are kept short enough to show in full in search results:
+# each generator offers versions from most to least detailed and the first
+# one of at most DESCRIPTION_MAX characters is used.
+DESCRIPTION_MAX = 155
+
+
+def fit(*candidates):
+    """The first candidate of at most DESCRIPTION_MAX characters (else the shortest)."""
+    candidates = [c for c in candidates if c]
+    for text in candidates:
+        if len(text) <= DESCRIPTION_MAX:
+            return text
+    return min(candidates, key=len)
+
 
 def configure(cfg):
     global SITE_SUFFIX, ARCHIVE
@@ -155,14 +169,31 @@ def person_title(person):
     return title
 
 
+def _short_clause(r):
+    """result_clause with the olympiad's short name: 'placed 1st in the 2026
+    Canadian Physics Olympiad'."""
+    text = result_clause(r, link=False).text
+    return text.replace(r.olympiad.name, r.olympiad.short) if r.olympiad.name != r.olympiad.short else text
+
+
 def person_description(person):
-    """Same shape as Craig Vishwesh's description, without pronouns."""
-    lead = person.headline
-    out = Rich(subject(person, lead, link=False), " ", result_clause(lead, link=False))
-    if person.secondary:
-        out.add(" and ").add(result_clause(person.secondary, verb=False, link=False))
-    return (f"{person.name} olympiad results. {out.text}. "
-            f"View {person.name}'s complete Canadian olympiad results.")
+    """'Lucas Guo of Sheshatshiu Innu School placed 2nd in the 2026 Canadian
+    Physics Olympiad / CAP High School Prize Exam. View Lucas Guo's olympiad
+    results.' — the same shape as Craig Vishwesh's, without pronouns, and
+    shortened step by step to fit DESCRIPTION_MAX."""
+    lead, name = person.headline, person.name
+    school = f" of {lead.school.name}" if lead.school else ""
+    clause, short = result_clause(lead, link=False).text, _short_clause(lead)
+    extra = f" and {result_clause(person.secondary, verb=False, link=False).text}" if person.secondary else ""
+    view = f" View {name}'s olympiad results."
+    return fit(
+        f"{name}{school} {clause}{extra}.{view}",
+        f"{name}{school} {clause}.{view}",
+        f"{name}{school} {short}.{view}",
+        f"{name}{school} {short}.",
+        f"{name} {short}.{view}",
+        f"{name} {short}.",
+    )
 
 
 def featured_sentence(person, r, link_person=False, link_school=True, with_school=True):
@@ -264,13 +295,20 @@ def school_intro(school):
 
 
 def school_description(school):
-    """Same shape as the student descriptions."""
+    """'Unionville High School olympiad results: 19 results by 12 students,
+    2016–2026. Top result: Craig Vishwesh placed 1st in the 2026 Canadian
+    Physics Olympiad.'"""
     n, m = len(school.results), len(school.persons)
     r = school.headline
-    sentence = featured_sentence(r.person, r, link_school=False, with_school=False).text
-    return (f"{school.name} olympiad results. {school.name} has {n} {plural(n, 'result')} by {m} "
-            f"{plural(m, 'student')} in the {ARCHIVE}, {year_range(school.years)}. Top result: {sentence} "
-            f"View all Canadian olympiad results for {school.name}.")
+    who = r.person.name if r.person else r.name
+    counts = (f"{school.name} olympiad results: {n} {plural(n, 'result')} by {m} {plural(m, 'student')}, "
+              f"{year_range(school.years)}.")
+    return fit(
+        f"{counts} Top result: {who} {result_clause(r, link=False).text}.",
+        f"{counts} Top result: {who} {_short_clause(r)}.",
+        f"{counts} Top result: {who}, {title_token(r, full=False)}.",
+        counts,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -341,22 +379,24 @@ def year_title(oy):
 
 
 def year_description(oy):
+    """'Canadian Physics Olympiad 2026 results. Craig Vishwesh of Unionville
+    High School placed 1st. View the complete CPhO / CAP national rankings.'"""
+    o = oy.olympiad
     firsts = _podium_group(oy, 1)
-    parts = [f"{oy.olympiad.short} {oy.year} results and rankings."]
-    if firsts:
-        who = join_words([(r.person.name if r.person else r.name) + (f" of {r.school.name}" if r.school else "")
-                          for r in firsts])
-        sentence = f" {who} {'placed' if len(firsts) == 1 else 'tied for'} 1st"
-        followers = [r.person.name if r.person else r.name
-                     for rank in (2, 3) for r in _podium_group(oy, rank)]
-        if followers:
-            sentence += f", followed by {join_words(followers)}"
-        parts.append(sentence + ".")
-    n = len(oy.results)
-    has_awards = any(r.has_award for r in oy.results)
-    parts.append(f" View all {n} {oy.olympiad.abbr} {oy.year} {plural(n, 'result')} with schools"
-                 f"{', awards' if has_awards else ''} and points.")
-    return "".join(parts)
+    head = f"{o.short} {oy.year} results."
+    view = f" View the complete {o.abbr.replace('/', ' / ')} national rankings."
+    verb = "placed 1st" if len(firsts) == 1 else "tied for 1st"
+    names = [r.person.name if r.person else r.name for r in firsts]
+    with_schools = join_words([n + (f" of {r.school.name}" if r.school else "") for n, r in zip(names, firsts)])
+    if not firsts:
+        return fit(head + view, head)
+    return fit(
+        f"{head} {with_schools} {verb}.{view}",
+        f"{head} {join_words(names)} {verb}.{view}",
+        f"{head} {with_schools} {verb}.",
+        f"{head} {join_words(names)} {verb}.",
+        head + view,
+    )
 
 
 def year_about(oy, model):
@@ -420,9 +460,8 @@ def olympiad_title(o):
 def olympiad_description(o):
     results = o.results
     people = {r.person for r in results if r.person}
-    awards = "awards, " if any(r.has_award for r in results) else ""
-    return (f"{o.name} ({o.abbr}) results by year, {year_range(o.years)}: {len(results)} ranked results for "
-            f"{len(people)} students, with schools, {awards}points and links to every student profile.")
+    base = f"{o.name} ({o.abbr}) results by year, {year_range(o.years)}: {len(results)} results for {len(people)} students"
+    return fit(f"{base}, with schools and student profiles.", f"{base}.")
 
 
 def olympiad_intro(o):
@@ -528,6 +567,4 @@ def hub_description(year, pages, people, schools):
             firsts.append(f"{names[0]} ({oy.olympiad.common})")
     text = (f"Canadian olympiad results for {year}: {join_words([oy.olympiad.abbr for oy in pages])}. "
             f"{n} results for {people} students from {schools} schools.")
-    if firsts:
-        text += f" 1st places: {join_words(firsts)}."
-    return text
+    return fit(f"{text} 1st: {join_words(firsts)}." if firsts else "", text)

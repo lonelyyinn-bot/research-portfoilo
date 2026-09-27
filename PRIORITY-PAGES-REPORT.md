@@ -7,8 +7,8 @@ The two most important pages: the Canadian Physics Olympiad 2026 results and Cra
 | Field | Value |
 |---|---|
 | HTTP status | 200 |
-| `<title>` | Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st | Canadian Olympiads |
-| Meta description | Canadian Physics Olympiad 2026 results and rankings. Craig Vishwesh of Unionville High School placed 1st in the 2026 CPhO / CAP High School Prize Exam. View the complete national results. |
+| `<title>` | Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st |
+| Meta description | Canadian Physics Olympiad 2026 results. Craig Vishwesh of Unionville High School placed 1st. View the complete CPhO / CAP national rankings. |
 | Canonical | https://canadianolympiads.ca/olympiads/canadian-physics-olympiad/2026/ |
 | H1 | Canadian Physics Olympiad 2026 Results |
 | Robots meta | index,follow (robots.txt: allowed) |
@@ -25,7 +25,7 @@ The two most important pages: the Canadian Physics Olympiad 2026 results and Cra
 |---|---|
 | HTTP status | 200 |
 | `<title>` | Craig Vishwesh — 1st Canadian Physics Olympiad 2026 | Canadian Olympiads |
-| Meta description | Craig Vishwesh olympiad results. Craig Vishwesh of Unionville High School placed 1st in the 2026 Canadian Physics Olympiad / CAP High School Prize Exam. View his complete Canadian olympiad results. |
+| Meta description | Craig Vishwesh of Unionville High School placed 1st in the 2026 Canadian Physics Olympiad / CAP High School Prize Exam. View his olympiad results. |
 | Canonical | https://canadianolympiads.ca/people/craig-vishwesh/ |
 | H1 | Craig Vishwesh |
 | Robots meta | index,follow (robots.txt: allowed) |

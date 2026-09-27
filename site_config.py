@@ -190,12 +190,12 @@ FEATURED_RESULTS = {
 
 PAGE_OVERRIDES = {
     "/olympiads/canadian-physics-olympiad/2026/": {
-        "title": "Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st | Canadian Olympiads",
+        # 59 characters: search engines add the site name themselves.
+        "title": "Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st",
         "og_title": "Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st",
         "description": (
-            "Canadian Physics Olympiad 2026 results and rankings. Craig Vishwesh of "
-            "Unionville High School placed 1st in the 2026 CPhO / CAP High School Prize "
-            "Exam. View the complete national results."
+            "Canadian Physics Olympiad 2026 results. Craig Vishwesh of Unionville High "
+            "School placed 1st. View the complete CPhO / CAP national rankings."
         ),
         "intro_podium": [],   # the opening names the 1st place only
         "intro_closing": "The complete 2026 national results are listed below.",
@@ -217,9 +217,8 @@ PAGE_OVERRIDES = {
     "/people/craig-vishwesh/": {
         "title": "Craig Vishwesh — 1st Canadian Physics Olympiad 2026 | Canadian Olympiads",
         "description": (
-            "Craig Vishwesh olympiad results. Craig Vishwesh of Unionville High School "
-            "placed 1st in the 2026 Canadian Physics Olympiad / CAP High School Prize "
-            "Exam. View his complete Canadian olympiad results."
+            "Craig Vishwesh of Unionville High School placed 1st in the 2026 Canadian "
+            "Physics Olympiad / CAP High School Prize Exam. View his olympiad results."
         ),
     },
 }

@@ -164,11 +164,17 @@ The tabs are Results, Olympiads, Leaderboard, Students, Schools, Top Students
   `index,follow`, OpenGraph/Twitter tags, visible breadcrumbs with matching
   `BreadcrumbList` JSON-LD. Site name "Canadian Olympiads" (title suffix,
   `og:site_name`, `WebSite` JSON-LD with alternate name canadianolympiads.ca).
-- Titles: `Craig Vishwesh — 1st Canadian Physics Olympiad 2026 | Canadian
-  Olympiads`, `Unionville High School Olympiad Results | Canadian Olympiads`,
-  `Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st | Canadian
-  Olympiads`, `Canadian Olympiad Results 2026 — CMO, CPhO, CCO, CBO, CEO &
-  CAAO`.
+- Titles: `Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st`
+  (59 characters, no site name), `Craig Vishwesh — 1st Canadian Physics
+  Olympiad 2026 | Canadian Olympiads`, `Unionville High School Olympiad
+  Results | Canadian Olympiads`, `Canadian Olympiad Results 2026 — CMO,
+  CPhO, CCO, CBO, CEO & CAAO`.
+- Meta descriptions are at most 155 characters so they show in full in
+  search results; each generator shortens itself step by step (dropping the
+  school, then the closing "View …" sentence) and the build fails above 160.
+  For example `Canadian Physics Olympiad 2026 results. Craig Vishwesh of
+  Unionville High School placed 1st. View the complete CPhO / CAP national
+  rankings.`
 - Structured data: `WebPage` + `Person` on student pages, `WebPage` +
   `ItemList` (the visible table) on results pages, `WebSite` on the home page.
 - Every table has a caption, header and body; every name and school links to

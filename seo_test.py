@@ -48,7 +48,6 @@ from sitegen.validate import HIDING_STYLE, PageParser  # noqa: E402
 
 CPHO_2026 = "/olympiads/canadian-physics-olympiad/2026/"
 CRAIG = "/people/craig-vishwesh/"
-CPHO_2026_TITLE = "Canadian Physics Olympiad 2026 Results — Craig Vishwesh 1st | Canadian Olympiads"
 CPHO_2026_STRINGS = ["Canadian Physics Olympiad 2026", "Craig Vishwesh", "1st", "Unionville High School",
                      "CAP High School Prize Exam"]
 CRAIG_STRINGS = ["Craig Vishwesh", "Canadian Physics Olympiad", "2026", "1st", "Unionville High School"]
@@ -224,6 +223,8 @@ def crawl_site(site_dir, site_url, priority=(), key_pages=(), workers=16):
                      not not_indexable and not [p for p in sitemap if p in wrong], "; ".join(not_indexable[:10]))
 
         # CPhO 2026 and Craig Vishwesh.
+        import site_config as cfg
+        cpho_title = cfg.PAGE_OVERRIDES[CPHO_2026]["title"]
         cpho, craig = ok_pages.get(CPHO_2026), ok_pages.get(CRAIG)
         result.check("The CPhO 2026 page and Craig Vishwesh's page exist (200)", cpho and craig)
         if cpho and craig:
@@ -231,7 +232,7 @@ def crawl_site(site_dir, site_url, priority=(), key_pages=(), workers=16):
             result.check("Craig Vishwesh's page links to the CPhO 2026 page", CPHO_2026 in internal(craig))
             raw_missing = [s for s in CPHO_2026_STRINGS if s not in cpho.raw]
             result.check("Raw HTML of the CPhO 2026 page (no JavaScript) contains “" + "”, “".join(CPHO_2026_STRINGS)
-                         + "” and has the exact title", not raw_missing and cpho.title == CPHO_2026_TITLE,
+                         + "” and has the exact title", not raw_missing and cpho.title == cpho_title,
                          f"missing {raw_missing}; title {cpho.title!r}")
             text = cpho.visible_text
             result.check("… and those words are visible content on the CPhO 2026 page",
@@ -308,7 +309,7 @@ def _primary_pages(result, fetch, pages, docs, ok_pages, sitemap, incoming, inco
     robots.parse(body.decode("utf-8").splitlines() if status == 200 else [])
     css = "".join(fetch(href)[2].decode("utf-8") for rel, href in docs["/"].head_links if rel == "stylesheet")
     required = {cpho_path: CPHO_2026_STRINGS, craig_path: CRAIG_STRINGS}
-    titles = {cpho_path: CPHO_2026_TITLE, craig_path: cfg.PAGE_OVERRIDES[craig_path]["title"]}
+    titles = {cpho_path: cfg.PAGE_OVERRIDES[cpho_path]["title"], craig_path: cfg.PAGE_OVERRIDES[craig_path]["title"]}
 
     def links(path):
         doc = docs.get(path)

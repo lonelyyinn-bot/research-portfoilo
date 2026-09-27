@@ -204,10 +204,10 @@ class SiteBuilder:
         self.add(Page(
             path="/", template="home.html", kind="home", section="home",
             title=f"{self.cfg.ARCHIVE_NAME} — {commons}{seo.SITE_SUFFIX}",
-            description=(f"Canadian olympiad results, {stats['first']}–{stats['last']}: {stats['results']} results for "
-                         f"{stats['people']} students from {stats['schools']} schools in the "
-                         f"{join_words([o.abbr for o in m.olympiads])}, plus "
-                         f"{m.leaderboard_start}–{m.latest_year} leaderboards."),
+            description=seo.fit(
+                f"Canadian olympiad results, {stats['first']}–{stats['last']}: {stats['results']} results for "
+                f"{stats['people']} students from {stats['schools']} schools in the "
+                f"{join_words([o.abbr for o in m.olympiads])}, plus leaderboards."),
             h1=self.cfg.ARCHIVE_NAME,
             jsonld=[seo.website_ld(self.cfg.SITE_NAME, getattr(self.cfg, "SITE_ALTERNATE_NAMES", []),
                                    self.absolute)],
@@ -228,10 +228,9 @@ class SiteBuilder:
         self.add(Page(
             path="/results/", template="results_index.html", kind="results-index", section="results",
             title=f"Canadian Olympiad Results by Year, {m.years[0]}–{m.years[-1]}{seo.SITE_SUFFIX}",
-            description=(f"Canadian olympiad results by year, {m.latest_year} back to {m.years[0]}: "
-                         f"{len(m.year_pages)} results pages for the "
-                         f"{join_words([o.abbr for o in m.olympiads])}, with a page for every year from "
-                         f"{hub_years[0]} to {hub_years[-1]}."),
+            description=seo.fit(
+                f"Canadian olympiad results by year, {m.years[0]}–{m.years[-1]}: every year's results for the "
+                f"{join_words([o.abbr for o in m.olympiads])}, with a page for each year from {hub_years[0]}."),
             h1="Canadian Olympiad Results by Year",
             breadcrumbs=[HOME, CRUMB_RESULTS],
             context=dict(rows=rows),
@@ -304,9 +303,10 @@ class SiteBuilder:
         self.add(Page(
             path="/olympiads/", template="olympiads_index.html", kind="index", section="olympiads",
             title=f"Canadian National Olympiads: {commons}{seo.SITE_SUFFIX}",
-            description=(f"The {len(olympiads)} Canadian national olympiads in the archive: "
-                         f"{join_words([f'{o.name} ({o.abbr})' for o in olympiads])}, with links to every "
-                         f"year of results."),
+            description=seo.fit(
+                f"The {count_word(len(olympiads))} Canadian national olympiads in the archive — "
+                f"{join_words([o.abbr for o in olympiads])} — with results for every year from "
+                f"{m.years[0]} to {m.years[-1]}."),
             h1="Olympiads",
             breadcrumbs=[HOME, CRUMB_OLYMPIADS],
             context=dict(olympiads=olympiads),
@@ -402,6 +402,24 @@ class SiteBuilder:
                 out.add(", from ").add(join_rich([seo.result_clause(r, verb=False) for r in contributions]))
         return out.add(".")
 
+    def _board_description(self, name, board, noun):
+        """'2026 Canadian Olympiad Leaderboard: 150 students ranked by combined
+        olympiad points. Craig Vishwesh of Unionville High School is 1st with
+        3043.75 points.'"""
+        head = f"{name}: {len(board.entries)} {noun} ranked by combined olympiad points."
+        leaders = [e for e in board.entries if e.row.rank == min(x.row.rank for x in board.entries)]
+        if not leaders:
+            return seo.fit(head)
+        points = format_points(leaders[0].row.total)
+        if noun == "schools":
+            who = join_words([e.row.school for e in leaders])
+            return seo.fit(f"{head} {who} {'is' if len(leaders) == 1 else 'share'} 1st with {points} points.", head)
+        names = join_words([e.row.name for e in leaders])
+        with_school = join_words([f"{e.row.name} of {e.row.school}" for e in leaders])
+        verb = "is" if len(leaders) == 1 else "share"
+        return seo.fit(f"{head} {with_school} {verb} 1st with {points} points.",
+                       f"{head} {names} {verb} 1st with {points} points.", head)
+
     def page_leaderboards(self):
         m = self.model
         codes = {o.code: o for o in m.olympiads}
@@ -427,9 +445,8 @@ class SiteBuilder:
                 title = f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}"
                 if leader:
                     title += f" — {leader.row.name} 1st"
-                description = (f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}: combined points from "
-                               f"{abbrs} results. " + self._leader_sentence(board).text +
-                               f" {len(board.entries)} students listed.")
+                description = self._board_description(
+                    f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}", board, "students")
                 caption = f"Overall Canadian Olympiad Leaderboard, {start}–{m.latest_year}: {len(board.entries)} students"
             else:
                 path, h1 = board.url, f"{board.year} Canadian Olympiad Leaderboard"
@@ -440,10 +457,8 @@ class SiteBuilder:
                 title = f"{board.year} Canadian Olympiad Leaderboard"
                 if leader:
                     title += f" — {leader.row.name} 1st"
-                description = (f"{board.year} Canadian Olympiad Leaderboard: combined points from {abbrs} results. "
-                               + (f"{leader.row.name} of {leader.row.school} is 1st with "
-                                  f"{format_points(leader.row.total)} points. " if leader else "")
-                               + f"{len(board.entries)} students listed.")
+                description = self._board_description(f"{board.year} Canadian Olympiad Leaderboard", board,
+                                                       "students")
                 caption = f"{board.year} Canadian Olympiad Leaderboard: {len(board.entries)} students"
             year_links = [(y, m.board("people", y).url) for y in years]
             results_links = [x.years[board.year] for x in m.olympiads if board.year and board.year in x.years]
@@ -475,9 +490,7 @@ class SiteBuilder:
                                                   if board.year and m.board("people", board.year) else [])
             crumbs.append(("School leaderboard", board.url))
             title = h1 + (f" — {leader.row.school} 1st" if leader else "")
-            description = (f"{h1}: combined leaderboard points of each school's students in {abbrs}. "
-                           + (f"{leader.row.school} is 1st with {format_points(leader.row.total)} points. " if leader else "")
-                           + f"{len(board.entries)} schools listed.")
+            description = self._board_description(h1, board, "schools")
             self.add(Page(
                 path=board.url, template="school_leaderboard.html", kind="leaderboard", section="leaderboard",
                 title=title + seo.SITE_SUFFIX, description=description, h1=h1, breadcrumbs=crumbs,

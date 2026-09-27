@@ -294,6 +294,10 @@ def write_seo_audit(path, audit, priority_rows, specifics, extra, crawl, builder
     lines += ["Title lengths: " + ", ".join(f"{k} characters: {lengths.get(k, 0)}"
                                             for k in ("≤ 60", "61–70", "71–80", "81–100")) + ". Search results "
               "usually show about 60 characters; the words that identify each page come first.", ""]
+    described = specifics.get("description_lengths", [])
+    if described:
+        lines += [f"Meta description lengths: median {int(statistics.median(described))}, longest "
+                  f"{max(described)} characters (limit 155, so they show in full in search results).", ""]
 
     lines += ["## Core Web Vitals and performance", "",
               "No web fonts, no images apart from the favicon, no framework and one small deferred script. "

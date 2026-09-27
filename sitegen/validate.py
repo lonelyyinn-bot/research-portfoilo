@@ -293,6 +293,10 @@ def validate(builder, model, cfg, aliases):
         audit.check(f"No two pages share a {label}", not dupes, "; ".join(map(str, dupes[:10])))
     long_titles = [f"{p.path} ({len(parsed[p.path].title)})" for p in indexable if len(parsed[p.path].title) > 100]
     audit.check("No title is longer than 100 characters", not long_titles, "; ".join(long_titles[:10]))
+    long_descriptions = [f"{p.path} ({len(parsed[p.path].meta.get('description', ''))})" for p in indexable
+                         if len(parsed[p.path].meta.get("description", "")) > 160]
+    audit.check("Every meta description is at most 160 characters (shown in full in search results)",
+                not long_descriptions, "; ".join(long_descriptions[:10]))
     def matches(doc):
         title, text = doc.title.casefold(), doc.visible_text.casefold()
         return title_core(doc.title).casefold() in text or any(h.casefold() in title for h in doc.h1)
@@ -530,6 +534,7 @@ def validate(builder, model, cfg, aliases):
     specifics["title_lengths"] = Counter(
         "≤ 60" if len(parsed[p.path].title) <= 60 else "61–70" if len(parsed[p.path].title) <= 70
         else "71–80" if len(parsed[p.path].title) <= 80 else "81–100" for p in indexable)
+    specifics["description_lengths"] = [len(parsed[p.path].meta.get("description", "")) for p in indexable]
     return audit, priority_rows, specifics, dict(external=external, parsed=parsed, locs=locs)
 
 
@@ -643,7 +648,7 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
                       and doc.title.startswith(f"{person.name} — ")
                       and doc.title.endswith(seo.SITE_SUFFIX)),
             "description": (description == overrides.get("description", seo.person_description(person))
-                            and description.startswith(f"{person.name} olympiad results. {person.name}")),
+                            and description.startswith(person.name)),
             "H1": doc.h1 == [person.name],
             "highlight": seo.person_highlight(person) in text,
             "featured section": (f"{r.year} {r.olympiad.short}" in doc.h2
@@ -673,7 +678,7 @@ def _everyone_checks(audit, builder, model, cfg, aliases, parsed, absolute):
         checks = {
             "title": doc.title == seo.school_title(school),
             "description": (doc.meta.get("description") == seo.school_description(school)
-                            and doc.meta.get("description", "").startswith(f"{school.name} olympiad results.")),
+                            and doc.meta.get("description", "").startswith(f"{school.name} olympiad results:")),
             "H1": doc.h1 == [seo.school_h1(school)],
             "intro": seo.school_intro(school) in text,
             "facts": all(f"{label}:" in text for label in ("Archive entries", "Students", "Years represented",
@@ -717,9 +722,9 @@ def _featured_checks(audit, builder, model, cfg, parsed, absolute):
                                              and absolute(person.url) in locs),
             "title pattern": (doc.title == title and doc.title.startswith(f"{person.name} — ")
                               and doc.title.endswith(seo.SITE_SUFFIX)),
-            "description pattern": (description.startswith(f"{person.name} olympiad results. {person.name}")
-                                    and f"{r.year} {r.olympiad.name}" in description
-                                    and description.endswith("complete Canadian olympiad results.")),
+            "description pattern": (description == (cfg.PAGE_OVERRIDES.get(person.url, {}).get("description")
+                                                    or seo.person_description(person))
+                                    and description.startswith(person.name) and str(r.year) in description),
             "H1 is the name": doc.h1 == [person.name],
             "highlight line": highlight in text,
             "featured heading and sentence": f"{r.year} {r.olympiad.short}" in doc.h2 and sentence in text,
