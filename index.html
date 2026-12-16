@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selected Works — Portfolio</title>
+<meta name="claude:search" content="A personal portfolio website styled as a cloth-bound book. A gold-foiled cover swings open to reveal a cream title page, then chapters for about, research, projects, art and contact, with coloured index tabs down the side. Research entries open an abstract in a pop-up. A template in the style of an academic CV or book-style personal site.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;0,900;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Libre+Franklin:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Design: a cloth-bound book on a dark desk. Bottle-green cloth + gold foil cover, cream paper, ink + green accents. Change --cloth / --accent to re-theme. */
+:root{color-scheme:light;--desk:#18211f;--cloth:#1f4a3c;--cloth2:#173a2f;--gold:#d9b25f;--paper:#f4ede0;--paper2:#ece3d2;--ink:#221d18;--soft:#6b6155;--accent:#1f5a47;--rule:#c9bda8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--desk) repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 6px);color:var(--ink);font:17px/1.65 "Newsreader",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.05;margin:0}
+.lab{font:700 11px/1.4 "Libre Franklin",Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html.still *,html.still *::before{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER (opens on click) ============ -->
+<style>
+#cover{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#24302d,var(--desk) 70%);perspective:2200px;transition:opacity .7s .9s,visibility 0s 1.6s}
+#cover.open{opacity:0;visibility:hidden}
+.book{position:relative;width:min(380px,78vw);aspect-ratio:3/4.2}
+.leaf{position:absolute;inset:0 0 0 6px;background:var(--paper);border-radius:2px 8px 8px 2px;box-shadow:0 30px 60px #0008;display:grid;place-items:center;text-align:center;padding:12%}
+.leaf h2{font-size:clamp(28px,6vw,40px);font-weight:900}
+.leaf p{color:var(--soft);font-style:italic;margin:.6em 0 0}
+.front{position:absolute;inset:0;transform-origin:left center;transition:transform 1.3s cubic-bezier(.6,.05,.3,1);transform-style:preserve-3d;cursor:pointer;border:0;padding:0;background:none}
+#cover.open .front{transform:rotateY(-165deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:3px 8px 8px 3px;background:var(--cloth) repeating-linear-gradient(135deg,#ffffff07 0 2px,transparent 2px 5px);box-shadow:inset 10px 0 18px #0006,0 30px 70px #000a;color:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.face::before,.face::after{content:"";position:absolute;inset:16px;border:1.5px solid var(--gold);border-radius:2px}
+.face::after{inset:22px;border-width:.75px;opacity:.7}
+.face .orn{font-size:26px;line-height:1}
+.face h1{font-size:clamp(34px,7.5vw,52px);font-weight:800;letter-spacing:.04em;text-transform:uppercase;text-align:center;padding:0 12%}
+.face em{font:italic 500 21px "Playfair Display",serif}
+.face .lab{position:absolute;bottom:42px}
+.back{transform:rotateY(180deg);background:var(--paper2);box-shadow:none}
+.hint{position:absolute;bottom:6vh;left:0;right:0;text-align:center;color:#d9d2c2b0;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+</style>
+<div id="cover" aria-label="Book cover">
+  <div class="book">
+    <div class="leaf"><div><span class="lab" style="color:var(--accent)">Selected works</span><h2 data-k="name"></h2><p data-k="tagline"></p></div></div>
+    <button class="front" id="openBtn" aria-label="Open the book">
+      <span class="face"><span class="orn">❦</span><h1 data-k="name"></h1><em>Selected Works</em><span class="orn">❦</span><span class="lab" data-k="place"></span></span>
+      <span class="face back"></span>
+    </button>
+  </div>
+  <div class="hint lab">Click the cover to open</div>
+</div>
+
+<!-- ============ TOP NAV ============ -->
+<style>
+nav{position:sticky;top:0;z-index:20;background:#18211fef;backdrop-filter:blur(6px);border-bottom:1px solid #ffffff14}
+nav .in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:22px;padding:12px 20px;overflow-x:auto;scrollbar-width:none}
+.mono{flex:none;background:var(--cloth);color:var(--gold);font:italic 800 17px "Playfair Display",serif;padding:4px 10px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--gold);text-decoration:none}
+nav a.lab{color:#d9d2c2;text-decoration:none;flex:none}
+nav a.lab:hover{color:var(--gold)}
+#motion{margin-left:auto;flex:none;background:none;border:1px solid #d9d2c280;color:#d9d2c2;border-radius:99px;padding:6px 14px}
+</style>
+<nav><div class="in" id="navIn"><a class="mono" href="#top" data-k="initials"></a><button id="motion" class="lab">Motion: on</button></div></nav>
+
+<!-- ============ SIDE TABS ============ -->
+<style>
+#tabs{position:fixed;right:max(4px,calc(50vw - 660px));top:28vh;z-index:15;display:flex;flex-direction:column;gap:6px}
+#tabs a{width:34px;height:34px;display:grid;place-items:center;border-radius:0 5px 5px 0;color:#fff;text-decoration:none;font:700 11px "Playfair Display",serif;box-shadow:2px 2px 6px #0005;transition:transform .2s}
+#tabs a.on{transform:translateX(6px) scale(1.08);box-shadow:2px 2px 0 var(--gold),2px 2px 8px #0006}
+@media(max-width:760px){#tabs{display:none}}
+</style>
+<div id="tabs" aria-label="Chapter tabs"></div>
+
+<!-- ============ THE BOOK PAGES ============ -->
+<style>
+main{max-width:1180px;margin:28px auto 80px;padding:0 max(16px,3vw)}
+.sheet{background:var(--paper);border-radius:3px 10px 10px 3px;box-shadow:inset 14px 0 22px -10px #0003,0 24px 60px #0007;position:relative;padding:clamp(20px,5vw,70px)}
+.sheet::after{content:"";position:absolute;top:-2px;right:60px;width:20px;height:54px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+section{padding:40px 0 30px;border-top:1px solid var(--rule)}
+section:first-child{border:0;padding-top:0}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+.chead{text-align:center;margin-bottom:34px}
+.chead .lab{color:var(--accent)}
+.chead h2{font-size:clamp(38px,6vw,56px);font-weight:900;margin:.15em 0}
+.chead p{font-style:italic;color:var(--soft);margin:0}
+.fl{display:block;color:var(--gold);font-size:22px;margin-top:8px}
+.leaders{list-style:none;padding:0;margin:0}
+.leaders li{display:flex;align-items:baseline;gap:10px;padding:6px 0}
+.leaders li i{flex:1;border-bottom:1px dotted var(--soft);transform:translateY(-4px);min-width:20px}
+.leaders b{font-family:"Playfair Display",serif;color:var(--accent);white-space:nowrap}
+.btn{display:inline-block;border:1px solid var(--ink);background:none;color:var(--ink);padding:10px 16px;text-decoration:none;font:700 12px "Libre Franklin",sans-serif;letter-spacing:.12em;text-transform:uppercase;min-height:44px}
+.btn.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.sample{font:italic 13px "Newsreader",serif;color:var(--soft);text-align:center;margin:0 0 20px}
+</style>
+<main id="top"><div class="sheet">
+
+<!-- Title page -->
+<style>
+.title{border:1px solid var(--accent);outline:1px solid var(--accent);outline-offset:6px;margin:6px;padding:clamp(28px,6vw,70px) clamp(16px,5vw,60px);text-align:center}
+.title h1{font-size:clamp(48px,10vw,104px);font-weight:900;letter-spacing:.02em;text-transform:uppercase;margin:.2em 0 .15em}
+.title .tag{font:italic 500 clamp(22px,3vw,30px) "Playfair Display",serif;color:var(--soft)}
+.title .intro{max-width:560px;margin:18px auto}
+.title .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0}
+.title .where{color:var(--soft);max-width:460px;margin:26px auto 0;padding-top:20px;border-top:1px solid var(--rule)}
+.title .vol{max-width:520px;margin:36px auto 0;text-align:left}
+.title .vol h3{text-align:center;font:700 11px "Libre Franklin",sans-serif;letter-spacing:.18em;color:var(--soft);margin-bottom:8px}
+</style>
+<section class="title" id="title">
+  <div class="lab" style="color:var(--accent)">Selected works</div>
+  <h1 data-k="name"></h1>
+  <div class="tag" data-k="tagline"></div>
+  <span class="fl">❦</span>
+  <p class="intro" data-k="intro"></p>
+  <p class="lab" style="color:var(--soft)">Email · <a id="mail" style="font:italic 18px Newsreader,serif;letter-spacing:0;text-transform:none"></a></p>
+  <div class="row"><a class="btn solid" href="#research">Research ↓</a><a class="btn" href="#contact">Contact ↓</a></div>
+  <p class="where lab" data-k="place2"></p>
+  <div class="vol"><h3>IN THIS VOLUME</h3><ul class="leaders" id="stats"></ul></div>
+</section>
+
+<!-- Chapters are rendered by the script from DATA below -->
+<div id="chapters"></div>
+
+</div></main>
+
+<!-- ============ POP-UP (abstract / art) ============ -->
+<style>
+#pop{border:0;padding:0;background:var(--paper);color:var(--ink);max-width:min(880px,94vw);border-radius:6px;box-shadow:0 30px 80px #000b}
+#pop::backdrop{background:#0b100fcc;backdrop-filter:blur(3px)}
+#pop[open]{animation:rise .35s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+#pop .pb{padding:clamp(22px,4vw,44px);max-height:85vh;overflow:auto}
+#pop h3{font-size:clamp(22px,3vw,30px);margin:.3em 0 .4em}
+#pop .x{position:sticky;top:0;float:right;width:44px;height:44px;border:1px solid var(--rule);background:var(--paper);border-radius:50%;font-size:20px}
+</style>
+<dialog id="pop"><div class="pb"><button class="x" aria-label="Close">×</button><div id="popBody"></div></div></dialog>
+
+<!-- ============ CHAPTER STYLES ============ -->
+<style>
+/* About */
+.about{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:44px}
+.about .prose p:first-child::first-letter{float:left;font:900 74px/.8 "Playfair Display",serif;color:var(--accent);padding:6px 10px 0 0}
+.about aside{border-left:1px solid var(--rule);padding-left:36px}
+.about aside h3{text-align:center;font-size:30px;margin-bottom:14px}
+.about aside li small{display:block;font-style:italic;color:var(--soft);font-size:14px;margin-top:-4px}
+.about aside li{flex-wrap:wrap}
+.about aside li span.n{width:44px;color:var(--accent);font-family:"Playfair Display",serif;font-weight:800}
+@media(max-width:760px){.about{grid-template-columns:1fr}.about aside{border:0;padding:0}}
+/* Research */
+.legend{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin:0 0 26px}
+.st{font:700 10px "Libre Franklin",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.st::before{content:"["}.st::after{content:"]"}
+.st.review{color:#8a5a12}.st.ms{color:var(--soft)}
+.entry{display:grid;grid-template-columns:110px minmax(0,1fr) 200px;gap:28px;padding:30px 0;border-top:1px solid var(--rule)}
+.entry .id{font:800 15px "Playfair Display",serif}
+.entry .id small{display:block;margin-top:8px;font:700 10px/1.5 "Libre Franklin",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.entry h3{font-size:clamp(20px,2.4vw,25px);margin-bottom:6px}
+.entry .au{font-style:italic;color:var(--soft);margin:0 0 10px}
+.entry p{margin:0 0 12px}
+.part{border-left:3px solid var(--gold);padding:4px 0 4px 16px;margin:14px 0}
+.part b{font:700 10px "Libre Franklin",sans-serif;letter-spacing:.14em;color:#8a5a12;margin-right:8px}
+.fig{border:1px solid var(--rule);background:#fffaf0;padding:12px;align-self:start;cursor:pointer;text-align:left;width:100%;transition:transform .25s,box-shadow .25s}
+.fig:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:0 12px 24px #0002}
+.fig .thumb{height:150px;background:#fff;border:1px solid #e6ddcb;padding:12px 10px;display:flex;flex-direction:column;gap:5px}
+img.thumb{width:100%;height:auto;object-fit:contain;display:block;padding:4px}
+.fig .thumb i{height:4px;background:#d8d0c2;border-radius:2px}
+.fig .thumb i:first-child{width:70%;margin:0 auto 6px;height:6px;background:#9c9283}
+.fig .big{font:900 36px "Playfair Display",serif;color:var(--accent);margin-top:8px;display:block}
+.fig small{font-style:italic;color:var(--soft);font-size:13px;line-height:1.35;display:block}
+@media(max-width:860px){.entry{grid-template-columns:1fr;gap:12px}.fig{max-width:240px}}
+/* Projects */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px}
+.card{background:#fffaf0;border:1px solid var(--rule);padding:22px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:23px}
+.card .lab{color:var(--accent)}
+.card p{margin:0;flex:1}
+/* Art */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px}
+.art{border:0;padding:10px 10px 14px;background:#fff;box-shadow:0 6px 16px #0002;text-align:left;transition:transform .25s}
+.art:nth-child(odd){transform:rotate(-1.2deg)}.art:nth-child(even){transform:rotate(1deg)}
+.art:hover{transform:rotate(0) scale(1.04);z-index:2}
+.art .im{aspect-ratio:4/5;display:block;margin-bottom:8px}
+.art span.t{font:italic 15px "Newsreader",serif}
+.art small{display:block;color:var(--soft);font-size:13px}
+/* Contact */
+.contact{text-align:center}
+.contact .addr{font:italic 500 clamp(24px,4vw,36px) "Playfair Display",serif;margin:10px 0 18px;word-break:break-word}
+.contact .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+footer{text-align:center;color:var(--soft);font-style:italic;font-size:14px;padding-top:30px}
+</style>
+
+<script>
+{
+/* ======================================================
+   EDIT EVERYTHING HERE. All text on the site comes from DATA.
+   Status options for research: "accepted" | "review" | "ms"
+   Add a `pdf:` link to any research entry to show a "Read the paper" button.
+   For art, set `img:` to an image file path once you host the site
+   (e.g. img:"art/portrait.jpg"); until then a colour swatch is shown.
+   ====================================================== */
+const DATA={
+  name:"Yinuo Zhang", initials:"YZ",
+  tagline:"I check what the evidence can carry.",
+  intro:"I'm a student at Unionville High School in Markham, Ontario. My research runs from blood biomarkers for vascular parkinsonism and the evidence behind personalized autism interventions, to food-supply inequality across 176 countries, to using a magnet's stored memory to steer plasma discharges.",
+  email:"1yinuozhang@gmail.com",
+  place:"Markham · MMXXVI",
+  place2:"Markham, Ontario · Unionville High School",
+  stats:[["conference abstracts accepted","5"],["oral presentations","2"],["AUC gain, Mayo Clinic study","0.75 → 0.84"],["children's data re-audited, two studies","75"],["correlation tests, FDR-corrected","18"],["pooled yaw synchrony correlation","r = −0.47"],["countries, food-supply inequality study","176"],["plasma routing levels from one magnet","9"],["routing fidelity, saturated states","91.5%"]],
+  about:{
+    sub:"research, projects and art",
+    paras:["Open with the claim that ties your activities together. This first letter becomes the drop cap.",
+      "A paragraph showing how that one habit shows up in each field you work in: one sentence per field, concrete.",
+      "Where the habit started. A small, specific story works better than a list.",
+      "Outside research: sports, teaching, reading, anything that makes you a person."]
+  },
+  research:[
+    {status:"accepted",venue:"46th Annual CACAP Conference · poster",
+     title:"Evaluating Head-Movement Synchrony for Personalized Autism Interventions: Evidence and Design",
+     authors:"<b>Zhang Y</b>, Zhang H, Wang R, Gu B · first author",
+     summary:"Could the way an autistic child's head moves in sync with a teacher tell us who benefits from adaptive teaching? We re-audited two published studies (75 children). Yaw synchrony tracked attention-switching difficulties consistently, but it is not yet a validated marker for choosing treatment, and we quantify what evidence is still missing.",
+     part:"First author.",
+     abstract:[
+      ["Introduction","Behavioural markers could identify which autistic children benefit most from adaptive teaching, but personalizing on an unvalidated marker risks misdirected care. We quantified what evidence head-movement synchrony still requires before responsibly guiding individualized intervention."],
+      ["Methods","We audited and recomputed reported statistics from two independent published studies (75 children): a head-rotation synchrony study (23 autistic, 24 typically developing; 15 shared teachers) and a randomized adaptive-teaching trial (reinforcement learning versus individualized education; 14/arm). We pooled correlations (fixed-effect Fisher z, false-discovery-rate-corrected, 18 tests), tested partner-clustering sensitivity, and ran hypothetical, Monte Carlo–validated trial-requirement and marker-guided-assignment simulations."],
+      ["Results","Yaw synchrony correlated negatively with attention-switching difficulties in both diagnostic groups (pooled r = −0.472; 95% CI −0.674 to −0.204; q = 0.019), but loses corrected significance if teacher-level clustering exceeds intraclass correlation ~0.09 (sensitivity analysis; no empirical estimate exists). The trial's reported pretest U (1828.5) exceeds the child-level maximum (196); a separately reconstructed between-arm gain difference was non-significant (+0.307; p = 0.373). No directly applicable test–retest reliability estimate was identified for this measure in children. Simulated enrolment approximated 156/reliability per arm; under stated cost and reliability assumptions, two baseline sessions cut enrolment from ~285 to 220/arm. Simulated marker-guided assignment gained ≤0.02 points/child at an assumed 0.30-point interaction, approaching relevance only near 0.6."],
+      ["Conclusions","Yaw synchrony is a consistent correlate across diagnostic groups within a single study, not a validated treatment-selection marker. Reliability measurement, clustering-robust reanalysis, and demonstration of substantially larger interactions are the quantified prerequisites for responsible marker-guided personalization."]
+     ],
+     big:"75", fig:"children's data re-audited across two published studies",
+     figs:[
+      ["figs/design-robustness.png","Design and robustness analyses: cost-optimal baseline sessions, partner-clustering robustness of the pooled yaw correlation, and simulated utility of marker-guided assignment."],
+      ["figs/detection-vs-n.png","Detection rate and effect size against number of children (simulated, 6 seeds per point)."],
+      ["figs/auroc-scenarios.png","Trial-success prediction (AUROC) across data-generating scenarios (simulated, 8 data seeds)."],
+      ["figs/reward-policy.png","Scenario B: the reward vector, not behaviour-awareness, dominates policy outcomes (simulated)."]
+     ], pdf:""},
+    {status:"accepted",venue:"Global Food Security Conference · poster",
+     title:"Beyond Calories: Uneven Macronutrient Convergence and Healthy-Diet Affordability across 176 Countries, 2010–2023",
+     authors:"Vishwesh CV, Sherwani H (World Bank), <b>Zhang Y</b>, Huang R, Liu A (Rutgers University) · third author",
+     summary:"Food-security tracking mostly counts calories. Across 176 countries, we found protein and fat supply are still several times more unequal than energy, fat is catching up more slowly, and inequality rose again after 2020. Countries with less protein or fat available also had more people unable to afford a healthy diet, even after accounting for income and region.",
+     part:"Third author.",
+     abstract:[
+      ["Background","Food-security monitoring still centres on dietary energy supply, potentially obscuring uneven progress across macronutrients, especially amid pandemic-era, food-price and conflict-related disruptions. We assessed whether national energy, protein and fat availability converged across 176 countries over 2010–2023, how residual between-country inequality was structured by World Bank income group, and whether protein and fat availability were separately associated with 2023 healthy-diet unaffordability after accounting for income and region."],
+      ["Methods","Using a population-weighted 176-country panel from FAO Food Balance Sheets linked to 2023 FAOSTAT Cost and Affordability of a Healthy Diet indicators, we measured between-country inequality with Theil L, estimated β-convergence (catch-up growth), and decomposed Theil L between and within income groups. Separate weighted models regressed unaffordability on standardized 2023 log protein or log fat availability, adjusting for log GNI per capita and region; unweighted models gave similar estimates. Availability denotes national supply, not individual intake."],
+      ["Results","Over 2010–2023, Theil L fell 24%, 18% and 13% (energy, protein, fat); 2023 protein and fat inequality were 3.4× and 6.4× energy inequality. Post-2020, energy inequality rose 10%, protein 9%; fat declined. β-convergence (95% CIs) was −2.12%/year (−2.62, −1.62), −1.49% (−2.01, −0.96) and −1.15% (−1.55, −0.76); fat convergence lagged energy (p = .004). Income groups explained 39–48% of 2023 inequality. One-SD lower protein or fat availability corresponded to 8.4 and 4.9 percentage points higher unaffordability (95% CIs: 5.7–11.1; 2.2–7.6)."],
+      ["Conclusions","Calorie-centred surveillance therefore understates between-country macronutrient disparities: protein and fat inequality remains several times energy inequality, fat converges more slowly, post-2020 reversals show gains are not secure, and lower availability tracks unaffordability independently of income and region. These measures describe supply distribution, not whether more is nutritionally better. Tracking macronutrient distributions alongside affordability would help distinguish rising average supply from gains that are evenly shared and affordable."]
+     ],
+     big:"176", fig:"countries, 2010–2023 · energy, protein, fat",
+     figs:[["figs/macronutrient-inequality.png","Population-weighted between-country inequality (Theil L) in national energy, protein and fat availability across 176 countries, 2010–2023. Source: FAO Food Balance Sheets. Availability is national supply, not individual intake."]]},
+    {status:"accepted",stLabel:"Accepted · oral",venue:"ASPEN 2027 Nutrition Science & Practice Conference · Chicago · oral presentation",
+     title:"Nutrient-Specific Inequality in Global Food Availability: Energy, Protein, and Fat Across 176 Countries, 2020–2023",
+     authors:"Vishwesh CV (presenting), <b>Zhang Y</b>, Herwani HK (World Bank), Liu A (Rutgers University), Le HQ, Huang R, Fu D, Liu E · second author",
+     summary:"Between 2020 and 2023 the world's average food supply grew for energy, protein and fat alike, but the gains weren't shared evenly. In 2023 protein and fat were 3.4 and 6.4 times as unequally distributed across 176 countries as calories, and inequality in energy and protein actually rose. Calorie counts alone miss this.",
+     part:"Second author.",
+     abstract:[
+      ["Background","Dietary energy availability is widely used to characterize food security at the population level, but energy-based indicators may obscure disparities in the availability of other nutritionally important macronutrients. Whether recent gains in mean food supply have been shared equally across populations, nutrient by nutrient, is directly relevant to population-level nutrition assessment. This study quantified cross-country inequality in energy, protein, and fat availability during 2020–2023 and evaluated whether increases in mean availability were accompanied by geographic convergence."],
+      ["Methods","This ecological, country-level analysis used Food and Agriculture Organization of the United Nations (FAO) Food Balance Sheet data for 2020–2023 in a balanced panel of 176 countries with complete energy, protein, fat, and population data, representing 95.6% of the world population in 2023. Availability was expressed as kcal/person/day for energy and g/person/day for protein and fat; these values describe national food supplies available for human consumption, not individual dietary intake. The population-weighted Theil L index (mean log deviation) was the primary inequality measure, with population-weighted Gini coefficients as a sensitivity analysis. The analysis was descriptive; no inferential significance testing was performed."],
+      ["Results","Between 2020 and 2023, population-weighted mean availability increased for all three nutrients: energy from 2,971.0 to 3,041.4 kcal/person/day (+2.4%), protein from 90.7 to 93.3 g/person/day (+2.9%), and fat from 86.8 to 90.7 g/person/day (+4.5%). In 2023, population-weighted Theil L was 0.0137 for energy, 0.0466 for protein, and 0.0874 for fat; cross-country inequality in protein and fat availability was therefore 3.4 and 6.4 times that in energy availability, respectively. Population-weighted Gini coefficients confirmed this ordering (energy 0.0918, protein 0.1632, fat 0.2279). Despite increases in mean availability, inequality did not uniformly decline: Theil L rose from 0.0124 to 0.0137 for energy (+10.0%) and from 0.0428 to 0.0466 for protein (+8.9%), whereas fat inequality decreased from 0.0884 to 0.0874 (−1.1%) while remaining the highest of the three nutrients in both years. Gini coefficients displayed the same temporal pattern, increasing for energy and protein and declining slightly for fat. Rising average nutrient supply was thus not accompanied by uniform cross-country convergence."],
+      ["Conclusion","During 2020–2023, mean national availability of energy, protein, and fat all increased, yet protein and especially fat remained several times more unequally distributed across countries than energy, and inequality did not uniformly narrow. Calorie-based monitoring can therefore miss nutrient-specific disparities in national food availability. Population-level nutrition assessment should incorporate nutrient-specific measures and track the distribution as well as the average of national food supplies. These data describe national food availability, not individual dietary intake or nutritional status."]
+     ],
+     big:"6.4×", fig:"fat vs. energy inequality across 176 countries, 2023",
+     figs:[
+      ["figs/aspen-2023-inequality.png","Nutrient-specific inequality in national food availability, 2023. Population-weighted Theil L across 176 countries."],
+      ["figs/aspen-2020-2023.png","Cross-country inequality in nutrient availability, 2020–2023. Fat stayed the most unequal and energy the least unequal throughout."],
+      ["figs/aspen-theil-gini.png","Sensitivity analysis: the 2023 ranking (energy < protein < fat) holds under both Theil L and Gini coefficients."]
+     ]},
+    {status:"accepted",stLabel:"Accepted · oral",venue:"Mayo Clinic · oral presentation · 2026",
+     title:"Beyond Lesion Burden: Circulating PINK1/Parkin Distinguishes Vascular Parkinsonism and Predicts Incident Parkinsonism in Cerebral Small-Vessel Disease",
+     authors:"Vishwesh CV, Benzigar A (Johnson &amp; Johnson), DeLong C (Johnson &amp; Johnson), Fu D, <b>Zhang Y</b>, Prekeris K (Johnson &amp; Johnson), Huang R · fifth author",
+     summary:"Only some patients with small-vessel brain disease develop parkinsonism, and their scans don't explain why. Two blood markers of mitochondrial clean-up, PINK1 and Parkin, were highest in vascular parkinsonism. Adding them raised diagnostic accuracy (AUC) from 0.75 to 0.84, and in 452 patients followed for 30 months baseline PINK1 predicted who went on to develop parkinsonism.",
+     part:"Fifth author.",
+     abstract:[
+      ["Background","Vascular parkinsonism (VP) develops in only a subset of patients with cerebral small-vessel disease (CSVD), and lesion burden alone does not explain susceptibility."],
+      ["Objective","Test whether circulating PINK1 and Parkin separate VP from lesion-matched CSVD and predict incident parkinsonism."],
+      ["Methods","118 VP patients, 118 CSVD controls matched on WMH decile and lacune count, and 92 idiopathic PD patients. Serum biomarkers were measured by blinded ELISA. Imaging was adjudicated blinded."],
+      ["Results","PINK1 and Parkin were highest in VP. Adding both markers raised AUC from 0.75 to 0.84. In 452 CSVD patients, baseline PINK1 predicted 30-month progression."],
+      ["Conclusion","PINK1/Parkin biology may explain parkinsonian susceptibility beyond visible CSVD lesion burden."]
+     ],
+     big:"0.75→0.84", fig:"AUC, vascular parkinsonism vs lesion-matched CSVD",
+     figs:[
+      ["figs/mayo-poster.jpg","The full poster. ©2026 Mayo Foundation for Medical Education and Research."],
+      ["figs/mayo-biomarkers.png","Serum PINK1 and Parkin by diagnostic group (VP, lesion-matched CSVD, idiopathic PD)."],
+      ["figs/mayo-auc.png","Model gain and adjusted association: ROC curves and adjusted odds ratios per 1-SD increase."],
+      ["figs/mayo-incidence.png","Incident parkinsonism by baseline PINK1 quartile over 30 months (n = 452)."],
+      ["figs/mayo-mechanism.png","Hypoperfusion experiments: serum–brain PINK1 concordance and the effect of PINK1 knockdown."]
+     ]},
+    {status:"accepted",venue:"MMM 2026 (Magnetism and Magnetic Materials) · poster EQ-16LB",
+     title:"Minor-Loop Programming of Sr-Hexaferrite Remanence for Nonvolatile Multilevel Control of Plasma Streamer Topology",
+     authors:"Vishwesh CV, Tenasini G (CERN), <b>Zhang Y</b> · third author",
+     summary:"A hard ferrite magnet remembers how it was magnetized. We showed that this memory can steer which of two branches a plasma discharge takes, read out with the magnetic field switched off. Nested minor loops give nine resolvable routing levels, and the two saturated states route correctly 91.5% of the time.",
+     part:"Third author.",
+     abstract:[
+      ["","Hard ferrites store information in their remanent magnetization; here we show that this stored state can be read out at zero applied field, with multilevel resolution, through the branching topology of a packed-bed CO₂ dielectric-barrier discharge under nanosecond pulsing. Vibrating-sample magnetometry of the packing elements gives Ms = 305 kA/m, Mr = 246 kA/m, and Hc = 184 kA/m for hard Sr-hexaferrite (Mr/Ms = 0.806), compared with Mr = 12.6 kA/m and Hc = 3.2 kA/m for soft NiZn ferrite (Mr/Ms = 0.040)."],
+      ["","After magnetic writing, the applied field is removed before plasma readout. The streamer-localization fraction S<sub>L</sub>, defined as the fraction of ionization carried by one of two symmetric branches, reproduces the magnetic memory: its major transfer loop switches at 178 kA/m, closely inheriting the 184 kA/m magnetic coercivity, while retaining zero-field states of S<sub>L</sub> = 0.355 and 0.645. Three nested minor loops program seven intermediate states between the two saturated remanent states, producing nine resolvable routing levels. Across 500 single-shot discharge images per level, the probability of selecting that branch increases monotonically from 0.088 to 0.918; the two saturated remanent states provide a mean correct-branch routing fidelity of 91.5%."],
+      ["","Magnetic hardness controls retention. After field removal, the low-remanence NiZn packing yields S<sub>L</sub> = 0.508, whereas Sr-hexaferrite preserves the written routing state and a nonmagnetic control of matched permittivity and geometry remains at S<sub>L</sub> ~ 0.500. Three-dimensional finite-element magnetostatics predicts a saturated interbranch field asymmetry of 0.157 T, approximately 9% below the corresponding two-dimensional approximation, while reproducing all nine programmed localization states to within 0.005 in S<sub>L</sub>."],
+      ["","Repeated +Mr/−Mr writing shows no systematic loss of routing fidelity over 120 cycles, and repeated zero-field readout drifts by less than 0.6 percentage point during six hours of operation. These results demonstrate direct transfer of coercive and minor-loop magnetic memory into a spatially resolved functional output: Sr-hexaferrite remanence acts as a nonvolatile, multilevel state variable for programmable plasma topology and localized plasma chemistry."]
+     ],
+     big:"9", fig:"programmable routing levels, read out at zero field",
+     figs:[
+      ["figs/streamer-hysteresis.png","(a) Streamer maps for −Mr, control and +Mr states, common scale. (b) Routing hysteresis with minor loops, read at zero field."],
+      ["figs/vsm-branch.png","(a) VSM loops: hard Sr-hexaferrite vs soft NiZn. (b) P(branch A) vs remanent state; 500 shots each, 95% CIs."]
+     ],
+     links:[["MMM 2026 abstract book · PDF","https://confcats-siteplex.s3.amazonaws.com/mmm/files/mmm-2026-abstract-book-rev.pdf"]]}
+  ],
+  projects:[
+    {kind:"App",title:"Project name",text:"What it does, who used it and one number that shows it worked.",link:""},
+    {kind:"Competition",title:"Project name",text:"What you built and how it placed.",link:""},
+    {kind:"Teaching",title:"Project name",text:"Who you taught, how many and what changed.",link:""}
+  ],
+  art:[
+    {title:"Untitled study",medium:"Graphite on paper, 2025",color:"#c9b79c",img:""},
+    {title:"Hand",medium:"Clay, 2025",color:"#8f7a64",img:""},
+    {title:"Portrait",medium:"Charcoal, 2024",color:"#3c3a36",img:""},
+    {title:"Still life",medium:"Oil on canvas, 2024",color:"#7d5a3c",img:""},
+    {title:"Figure",medium:"Ink, 2024",color:"#5b6b62",img:""},
+    {title:"Self-portrait",medium:"Pastel, 2023",color:"#b48a6a",img:""}
+  ]
+};
+
+/* chapter list → nav, tabs, contents */
+const CH=[
+  {id:"research",name:"Research",color:"#1f4e5a"},
+  {id:"contact",name:"Contact",color:"#5a3d6b"}
+];
+const R=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+const $=s=>document.querySelector(s);
+const ST={accepted:"Accepted",review:"Under review",ms:"Manuscript"};
+
+document.querySelectorAll("[data-k]").forEach(e=>e.textContent=DATA[e.dataset.k]);
+$("#mail").textContent=DATA.email;$("#mail").href="mailto:"+DATA.email;
+$("#stats").innerHTML=DATA.stats.map(([l,v])=>`<li>${l}<i></i><b>${v}</b></li>`).join("");
+$("#navIn").insertAdjacentHTML("beforeend",CH.map(c=>`<a class="lab" href="#${c.id}">${c.name}</a>`).join(""));
+$("#navIn").append($("#motion"));
+$("#tabs").innerHTML=CH.map((c,i)=>`<a href="#${c.id}" style="background:${c.color}" title="${c.name}">${R[i]}</a>`).join("");
+
+const head=(i,sub)=>`<div class="chead"><div class="lab">Chapter ${R[i]}</div><h2>${(CH[i]||{}).name}</h2><p>${sub}</p><span class="fl">❦</span></div>`;
+const count={research:DATA.research.length+" entries",projects:DATA.projects.length+" projects",art:DATA.art.length+" pieces",contact:"say hello"};
+
+const about=`<section id="about" class="reveal">${head(0,DATA.about.sub)}<div class="about">
+  <div class="prose">${DATA.about.paras.map(p=>`<p>${p}</p>`).join("")}</div>
+  <aside><h3>Contents</h3><ul class="leaders">${CH.slice(1).map((c,i)=>`<li><span class="n">${R[i+1]}</span><a href="#${c.id}" style="color:inherit;text-decoration:none">${c.name}</a><i></i><b>${i+2}</b><small style="width:100%;padding-left:44px">${count[c.id]}</small></li>`).join("")}</ul></aside></div></section>`;
+
+const research=`<section id="research" class="reveal">${head(0,"papers, posters and what I did on each")}
+  <div class="legend">${Object.entries(ST).map(([k,v])=>`<span><span class="st ${k}">${v}</span></span>`).join("")}</div>
+  ${DATA.research.map((r,i)=>`<article class="entry">
+    <div class="id">R${i+1}<small><span class="st ${r.status}">${r.stLabel||ST[r.status]}</span><br>${r.venue}</small></div>
+    <div><h3>${r.title}</h3><p class="au">${r.authors}</p><p>${r.summary}</p>
+      <div class="part"><b>MY PART</b>${r.part}</div>
+      <button class="btn solid" data-pop="r${i}">Read the abstract</button>
+      ${r.pdf?` <a class="btn" href="${r.pdf}" target="_blank" rel="noopener">Paper · PDF ↗</a>`:""}${(r.links||[]).map(l=>` <a class="btn" href="${l[1]}" target="_blank" rel="noopener">${l[0]} ↗</a>`).join("")}</div>
+    <button class="fig" data-pop="r${i}" aria-label="Open abstract">${r.figs?`<img class="thumb" src="${r.figs[0][0]}" alt="">`:`<span class="thumb"><i></i><i></i><i></i><i style="width:80%"></i><i></i><i></i><i style="width:60%"></i></span>`}
+      <span class="big"${r.big.length>5?' style="font-size:27px"':''}>${r.big}</span><small><b>Fig. ${i+1}.</b> ${r.fig}</small></button>
+  </article>`).join("")}</section>`;
+
+const projects=`<section id="projects" class="reveal">${head(2,"things built, shipped and competed with")}<p class="sample">Sample cards. Replace them with your projects.</p>
+  <div class="cards">${DATA.projects.map(p=>`<div class="card"><span class="lab">${p.kind}</span><h3>${p.title}</h3><p>${p.text}</p>${p.link?`<a href="${p.link}" target="_blank" rel="noopener">Visit ↗</a>`:""}</div>`).join("")}</div></section>`;
+
+const art=`<section id="art" class="reveal">${head(3,"drawing, painting and sculpture")}
+  <p class="sample">Colour swatches stand in for photos of your work.</p>
+  <div class="gallery">${DATA.art.map((a,i)=>`<button class="art" data-pop="a${i}"><span class="im" style="${a.img?`background:center/cover url('${a.img}')`:`background:linear-gradient(135deg,${a.color},#00000055)`}"></span><span class="t">${a.title}</span><small>${a.medium}</small></button>`).join("")}</div></section>`;
+
+const contact=`<section id="contact" class="reveal contact">${head(1,"questions and collaborations")}
+  <div class="addr">${DATA.email}</div>
+  <div class="row"><button class="btn solid" id="copy">Copy email</button><a class="btn" href="mailto:${DATA.email}">Write to me</a></div>
+  <footer>Set in Playfair Display &amp; Newsreader · ${DATA.place}</footer></section>`;
+
+$("#chapters").innerHTML=research+contact;
+
+/* pop-up */
+const pop=$("#pop"),body=$("#popBody");
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-pop]");if(!t)return;
+  const k=t.dataset.pop,i=+k.slice(1);
+  if(k[0]==="r"){const r=DATA.research[i];
+    body.innerHTML=`<span class="st ${r.status}">${r.stLabel||ST[r.status]}</span> <span class="lab" style="color:var(--soft)">${r.venue}</span><h3>${r.title}</h3><p class="au" style="font-style:italic;color:var(--soft)">${r.authors}</p>${[].concat(r.abstract).map(a=>Array.isArray(a)?`${a[0]?`<h4 class="lab" style="color:var(--accent);margin:18px 0 4px">${a[0]}</h4>`:""}<p style="margin:${a[0]?0:"0 0 12px"}">${a[1]}</p>`:`<p>${a}</p>`).join("")}<div class="part"><b>MY PART</b>${r.part}</div>${(r.figs||[]).map((f,j)=>`<figure style="margin:22px 0"><a href="${f[0]}" target="_blank" rel="noopener" title="Open full size"><img src="${f[0]}" alt="" style="width:100%;border:1px solid var(--rule);background:#fff;cursor:zoom-in"></a><figcaption style="font-size:14px;color:var(--soft);font-style:italic"><b>Fig. ${j+1}.</b> ${f[1]}</figcaption></figure>`).join("")}${r.pdf?`<a class="btn solid" href="${r.pdf}" target="_blank" rel="noopener">Read the paper ↗</a>`:""}${(r.links||[]).map(l=>` <a class="btn" href="${l[1]}" target="_blank" rel="noopener">${l[0]} ↗</a>`).join("")}`;
+  }else{const a=DATA.art[i];
+    body.innerHTML=`<div style="aspect-ratio:4/5;max-height:60vh;margin:0 auto 14px;${a.img?`background:center/contain no-repeat url('${a.img}')`:`background:linear-gradient(135deg,${a.color},#00000055)`}"></div><h3>${a.title}</h3><p style="color:var(--soft);font-style:italic">${a.medium}</p>`;}
+  pop.showModal();
+});
+pop.addEventListener("click",e=>{if(e.target===pop||e.target.closest(".x"))pop.close()});
+
+$("#copy").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(DATA.email);e.target.textContent="Copied"}catch{e.target.textContent=DATA.email}});
+
+/* cover */
+const cover=$("#cover");
+const open=()=>{cover.classList.add("open");document.body.style.overflow=""};
+let seen=false;try{seen=sessionStorage.getItem("opened")}catch{}
+if(seen||matchMedia("(prefers-reduced-motion:reduce)").matches){cover.style.display="none"}
+else{document.body.style.overflow="hidden";
+  $("#openBtn").addEventListener("click",()=>{open();try{sessionStorage.setItem("opened",1)}catch{}});
+  addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")open()},{once:true});}
+
+/* motion toggle */
+const mb=$("#motion");
+mb.addEventListener("click",()=>{const s=document.documentElement.classList.toggle("still");mb.textContent="Motion: "+(s?"off":"on");document.querySelectorAll(".reveal").forEach(x=>x.classList.add("in"))});
+
+/* reveal + active tab */
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)x.target.classList.add("in")}),{threshold:.08});
+document.querySelectorAll(".reveal").forEach(x=>io.observe(x));
+const tabs=[...document.querySelectorAll("#tabs a")];
+const tio=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){tabs.forEach(t=>t.classList.toggle("on",t.hash==="#"+x.target.id))}}),{rootMargin:"-40% 0px -55% 0px"});
+CH.forEach(c=>tio.observe(document.getElementById(c.id)));
+}
+</script>
+</body>
+</html>
