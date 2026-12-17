@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Selected Works — Portfolio</title>
+<title>Yinuo Zhang — Selected Works</title>
 <meta name="claude:search" content="A personal portfolio website styled as a cloth-bound book. A gold-foiled cover swings open to reveal a cream title page, then chapters for about, research, projects, art and contact, with coloured index tabs down the side. Research entries open an abstract in a pop-up. A template in the style of an academic CV or book-style personal site.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;0,900;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Libre+Franklin:wght@600;700&display=swap" rel="stylesheet">
@@ -207,11 +207,11 @@ footer{text-align:center;color:var(--soft);font-style:italic;font-size:14px;padd
 const DATA={
   name:"Yinuo Zhang", initials:"YZ",
   tagline:"I check what the evidence can carry.",
-  intro:"I'm a student at Unionville High School in Markham, Ontario. My research runs from blood biomarkers for vascular parkinsonism and the evidence behind personalized autism interventions, to food-supply inequality across 176 countries, to using a magnet's stored memory to steer plasma discharges.",
+  intro:"I'm a student at Unionville High School in Markham, Ontario. My research runs from dosing laws in nonlinear pharmacokinetics and blood biomarkers for vascular parkinsonism and the evidence behind personalized autism interventions, to food-supply inequality across 176 countries, to using a magnet's stored memory to steer plasma discharges.",
   email:"1yinuozhang@gmail.com",
   place:"Markham · MMXXVI",
   place2:"Markham, Ontario · Unionville High School",
-  stats:[["conference abstracts accepted","5"],["oral presentations","2"],["AUC gain, Mayo Clinic study","0.75 → 0.84"],["children's data re-audited, two studies","75"],["correlation tests, FDR-corrected","18"],["pooled yaw synchrony correlation","r = −0.47"],["countries, food-supply inequality study","176"],["plasma routing levels from one magnet","9"],["routing fidelity, saturated states","91.5%"]],
+  stats:[["conference abstracts accepted","6"],["first-author abstracts","2"],["oral presentations","2"],["AUC gain, Mayo Clinic study","0.75 → 0.84"],["children's data re-audited, two studies","75"],["correlation tests, FDR-corrected","18"],["pooled yaw synchrony correlation","r = −0.47"],["countries, food-supply inequality study","176"],["plasma routing levels from one magnet","9"],["routing fidelity, saturated states","91.5%"]],
   about:{
     sub:"research, projects and art",
     paras:["Open with the claim that ties your activities together. This first letter becomes the drop cap.",
@@ -220,6 +220,25 @@ const DATA={
       "Outside research: sports, teaching, reading, anything that makes you a person."]
   },
   research:[
+    {status:"accepted",venue:"PharmSciCon 2027 · presenting author",
+     title:"Absorption-Dependent Convergence Laws and Exposure-Equivalence Intervals in Nonlinear Pharmacokinetics",
+     authors:"<b>Zhang Y</b>, Gu B, Lam A · first and presenting author",
+     summary:"When a drug's elimination saturates, how often you dose changes average exposure even at the same daily amount. I derived how fast that gap closes as doses get more frequent, depending on how the drug is absorbed, and turned it into certified dosing intervals that stay within a set tolerance of continuous infusion. None of the certified intervals failed in 480 numerical checks.",
+     part:"First and presenting author.",
+     abstract:[
+      ["","Under saturable elimination, dosing interval and absorption affect mean steady-state exposure at equal absorbed daily doses. Exposure-equivalence intervals define the longest interval below which exposure stays within a tolerance of continuous infusion."],
+      ["","A one-compartment model with linear absorption and linear-plus-saturable elimination was analysed. Certified intervals were checked against numerical reference solutions; fixed-parameter predictions were compared with published aggregate human data for four drugs."],
+      ["","For non-zero elimination curvature, exposure deviation is asymptotically proportional to cumulative-input variance, an established averaging principle. Deviation scales quadratically with dosing interval after bolus administration and with its (2m+2)th power after m fixed-rate first-order absorption steps. Explicit error bounds yield certified intervals. At 1% tolerance, approximate intervals were within 20% of reference in 134/160 configurations but exceeded the reference in 40; certified intervals showed no violations in 480 checks (median 31% of reference). Model-based 1% thresholds were 29 hours for phenytoin (median; 300 mg/day) and 7 minutes for bolus 5-fluorouracil (370 mg/m²/day). External single-dose filgrastim predictions yielded geometric mean fold error 1.33 (linear model 1.82). Seven time-invariant models overpredicted day-5 exposure at least twofold; neutrophil-dependent clearance with an assumed trajectory anchored to an independent peak reduced error to −11%. Regimen effects agreed in direction in five of six comparisons (four of six with matched sampling), but concordant exposure ratios were underestimated."],
+      ["","Convergence laws and certified intervals quantify regimen-dependent exposure under model assumptions. Human data provide partial empirical support; convergence exponents remain untested in humans."]
+     ],
+     big:"0 / 480", fig:"violations by certified intervals in numerical checks",
+     figs:[
+      ["figs/pk-heatmap.png","Relative steady-state excess across dosing interval and infusion-equivalent level: (a) IV bolus, (b) first-order absorption."],
+      ["figs/pk-variance-law.png","Observed relative error of the variance (crossover) law; outlines mark analytically guaranteed regions."],
+      ["figs/pk-transit-stages.png","(a) Deviation against dosing interval for 1 to 10 transit stages at fixed mean absorption time. (b) Filgrastim parameters (simulation)."],
+      ["figs/pk-filgrastim-fit.png","Filgrastim: (a) calibration on Yao 2019 single-dose data (n = 23); (b) validation on day 5 (n = 56, not fitted)."],
+      ["figs/pk-model-predictions.png","Model-predicted steady-state excess against dosing interval for parameter sets calibrated on the same single-dose data. Model predictions, not observations."]
+     ]},
     {status:"accepted",venue:"46th Annual CACAP Conference · poster",
      title:"Evaluating Head-Movement Synchrony for Personalized Autism Interventions: Evidence and Design",
      authors:"<b>Zhang Y</b>, Zhang H, Wang R, Gu B · first author",
