@@ -180,6 +180,11 @@ img.thumb{width:100%;height:auto;object-fit:contain;display:block;padding:4px}
 .awards li{padding:14px 0;font-size:19px}
 .awards li small{display:block;font-style:italic;color:var(--soft);font-size:15px}
 .awards b{font-size:24px}
+.awards li{align-items:center}
+.awards li>i{transform:none}
+.awards a{color:inherit;text-decoration-color:var(--rule);text-underline-offset:4px}
+.awards a:hover{color:var(--accent)}
+.awards .logo{width:52px;height:52px;object-fit:contain;flex:none;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:4px}
 /* Projects */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px}
 .card{background:#fffaf0;border:1px solid var(--rule);padding:22px;display:flex;flex-direction:column;gap:8px}
@@ -331,10 +336,11 @@ const DATA={
      ],
      links:[["MMM 2026 abstract book · PDF","https://confcats-siteplex.s3.amazonaws.com/mmm/files/mmm-2026-abstract-book-rev.pdf"]]}
   ],
+  // [name, detail, rank, website, logo image path (e.g. "logos/cpho.png"), leave "" if none]
   awards:[
-    ["Canadian Physics Olympiad (CPhO)","","Top 15"],
-    ["Canadian Economics Olympiad","Honourable Mention","Top 40"],
-    ["International Distinction, ASPEN 2027","top 5% of research abstracts","Top 5%"]
+    ["Canadian Physics Olympiad (CPhO)","","Top 15","https://olympiad.phas.ubc.ca/",""],
+    ["Canadian Economics Olympiad","Honourable Mention","Top 40","",""],
+    ["International Distinction, ASPEN 2027","top 5% of research abstracts","Top 5%","https://nutritioncare.org/conference/",""]
   ],
   projects:[
     {kind:"App",title:"Project name",text:"What it does, who used it and one number that shows it worked.",link:""},
@@ -400,7 +406,7 @@ const contact=`<section id="contact" class="reveal contact">${head(2,"questions 
   <footer>Set in Playfair Display &amp; Newsreader · ${DATA.place}</footer></section>`;
 
 const awards=`<section id="awards" class="reveal">${head(1,"olympiads and research distinctions")}
-  <ul class="leaders awards">${DATA.awards.map(a=>`<li><span>${a[0]}${a[1]?`<small>${a[1]}</small>`:""}</span><i></i><b>${a[2]}</b></li>`).join("")}</ul></section>`;
+  <ul class="leaders awards">${DATA.awards.map(a=>`<li>${a[4]?`<img class="logo" src="${a[4]}" alt="">`:""}<span>${a[3]?`<a href="${a[3]}" target="_blank" rel="noopener">${a[0]} ↗</a>`:a[0]}${a[1]?`<small>${a[1]}</small>`:""}</span><i></i><b>${a[2]}</b></li>`).join("")}</ul></section>`;
 $("#chapters").innerHTML=research+awards+contact;
 
 /* pop-up */
